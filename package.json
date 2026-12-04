@@ -1,0 +1,28 @@
+{
+  "name": "campusfix",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev -w frontend",
+    "dev:api": "npm run dev -w backend",
+    "build": "npm run build --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "lint": "eslint .",
+    "test": "npm run test -w backend",
+    "test:e2e": "npm run test:e2e -w frontend",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "eslint": "^9.39.0",
+    "typescript-eslint": "^8.48.0",
+    "prettier": "^3.7.0",
+    "@eslint/js": "^9.39.0"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

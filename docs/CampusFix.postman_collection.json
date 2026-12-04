@@ -1,0 +1,1229 @@
+{
+  "info": {
+    "name": "CampusFix API — local test workflow",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Actual API routes. Not an unattended production runner. Use private local environment values and cookie jar. Staff writes require Origin and latest CSRF token. Version examples are illustrative: GET issue detail and replace version with its current value before each mutation. No credentials or private tokens are included. Do not export populated environments."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api/v1"
+    },
+    {
+      "key": "frontendOrigin",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "csrfToken",
+      "value": ""
+    },
+    {
+      "key": "idempotencyKey",
+      "value": ""
+    },
+    {
+      "key": "browserToken",
+      "value": ""
+    },
+    {
+      "key": "publicId",
+      "value": ""
+    },
+    {
+      "key": "trackingToken",
+      "value": ""
+    },
+    {
+      "key": "issueId",
+      "value": ""
+    },
+    {
+      "key": "mediaId",
+      "value": ""
+    },
+    {
+      "key": "mediaToken",
+      "value": ""
+    },
+    {
+      "key": "resolutionMediaId",
+      "value": ""
+    },
+    {
+      "key": "resolutionMediaToken",
+      "value": ""
+    },
+    {
+      "key": "departmentId",
+      "value": ""
+    },
+    {
+      "key": "maintenanceId",
+      "value": ""
+    },
+    {
+      "key": "locationId",
+      "value": ""
+    },
+    {
+      "key": "feedbackId",
+      "value": ""
+    },
+    {
+      "key": "staffEmail",
+      "value": ""
+    },
+    {
+      "key": "staffPassword",
+      "value": ""
+    },
+    {
+      "key": "newStaffPassword",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Public discovery",
+      "item": [
+        {
+          "name": "Capabilities",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/capabilities",
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "Categories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/categories",
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "Locations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/locations",
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "Published issues",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/issues?page=1&sort=latest",
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "Published issue",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/issues/{{publicId}}",
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "Approved public photo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/issues/{{publicId}}/photo",
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "Public statistics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/stats/public",
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Anonymous reporting",
+      "item": [
+        {
+          "name": "Upload permitted photo",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/media",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) { const d = pm.response.json(); pm.environment.set('mediaId', d.mediaId); pm.environment.set('mediaToken', d.mediaToken); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Analyse photo with explicit consent",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/reports/analyse",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "consent",
+                  "value": "true",
+                  "type": "text"
+                },
+                {
+                  "key": "locale",
+                  "value": "en",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": "Select a permitted photograph. Run only with consent to Gemini processing. Does not upload to report storage."
+          }
+        },
+        {
+          "name": "Find similar published issues",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/reports/similar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Test facility needs attention\",\n  \"description\": \"Clearly labeled test report in a dedicated test environment.\",\n  \"category\": \"other\",\n  \"locationText\": \"TEST ONLY — manually described location\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "Create photo-free report",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/reports",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Test facility needs attention\",\n  \"description\": \"Clearly labeled test report in a dedicated test environment.\",\n  \"category\": \"other\",\n  \"locationText\": \"TEST ONLY — manually described location\",\n  \"privacyAccepted\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Set a fresh cryptographically random 32–128-character base64url idempotencyKey for a new report. Reuse the key and identical body only for retries. Add mediaId/mediaToken from Upload permitted photo when attaching media. Optional contact: {name,email,phone}; omit empty fields."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([200,201].includes(pm.response.code)) { const d = pm.response.json(); pm.environment.set('publicId', d.publicId); pm.environment.set('trackingToken', d.token); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Support published issue",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Browser-Token",
+                "value": "{{browserToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/issues/{{publicId}}/support",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "Flag published issue persists",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Browser-Token",
+                "value": "{{browserToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/issues/{{publicId}}/persists",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"comment\": \"Test observation for staff review.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "General product feedback",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/feedback",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"comment\": \"This is a test of the feedback workflow.\",\n  \"rating\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Private tracking",
+      "item": [
+        {
+          "name": "Lookup report",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/tracking/lookup",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"publicId\": \"{{publicId}}\",\n  \"token\": \"{{trackingToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "Read private photo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/tracking/photo",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"publicId\": \"{{publicId}}\",\n  \"token\": \"{{trackingToken}}\",\n  \"mediaId\": \"{{mediaId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "Confirm submitted repair",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/tracking/feedback",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"publicId\": \"{{publicId}}\",\n  \"token\": \"{{trackingToken}}\",\n  \"result\": \"fixed\",\n  \"comment\": \"Test confirmation after reviewing repair.\",\n  \"rating\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Staff authentication",
+      "item": [
+        {
+          "name": "Get CSRF cookie and token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/admin/auth/csrf",
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) pm.environment.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{staffEmail}}\",\n  \"password\": \"{{staffPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "First GET /admin/auth/csrf. Keep cookie jar enabled and Origin exactly equal to FRONTEND_URL. Login rotates the session and CSRF token. Keep password in a private local environment or Vault."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) pm.environment.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Current staff",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/admin/auth/me",
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) pm.environment.set('csrfToken', pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/auth/logout",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Staff issue workflow",
+      "item": [
+        {
+          "name": "Authorized queue",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/admin/issues?page=1",
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "Issue detail",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/admin/issues/{{issueId}}",
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "Operational contact access",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/admin/issues/{{issueId}}/contact",
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "Private issue media",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/admin/issues/{{issueId}}/media/{{mediaId}}",
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "Advance to review",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/issues/{{issueId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Under Review\",\n  \"note\": \"Test report entered staff review.\",\n  \"version\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "Verify report",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/issues/{{issueId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Verified\",\n  \"note\": \"Test report verified by authorized staff.\",\n  \"version\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "Moderate publication",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/issues/{{issueId}}/moderation",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"publicVisible\": true,\n  \"publicTitle\": \"Test facility needs attention\",\n  \"publicDescription\": \"Reviewed test content without personal information.\",\n  \"publicLocation\": \"TEST ONLY — manual location\",\n  \"approvePhoto\": false,\n  \"reviewedForPrivacy\": true,\n  \"version\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "Assign work",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/issues/{{issueId}}/assignment",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"departmentId\": \"{{departmentId}}\",\n  \"staffId\": \"{{maintenanceId}}\",\n  \"version\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "Approve priority",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/issues/{{issueId}}/priority",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"priority\": \"normal\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "Start assigned work",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/issues/{{issueId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"In Progress\",\n  \"note\": \"Test maintenance work started.\",\n  \"version\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "Upload repair evidence",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/issues/{{issueId}}/media",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) { const d = pm.response.json(); pm.environment.set('resolutionMediaId', d.mediaId); pm.environment.set('resolutionMediaToken', d.mediaToken); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Submit repair without photo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/issues/{{issueId}}/resolution",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Test repair performed and ready for reporter review.\",\n  \"version\": 6\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "Administrative closure",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/issues/{{issueId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Closed\",\n  \"note\": \"Administrative closure reason; no reporter confirmation claimed.\",\n  \"version\": 7\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Directories and staff",
+      "item": [
+        {
+          "name": "Departments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/admin/departments",
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "Create test department",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/departments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"TEST ONLY — maintenance\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "Update department",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/departments/{{departmentId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "All locations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/admin/locations",
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "Create test area",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/locations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"TEST ONLY — campus area\",\n  \"kind\": \"area\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "Create test building",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/locations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"TEST ONLY — building\",\n  \"kind\": \"building\",\n  \"parent\": \"{{locationId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "Rename location",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/locations/{{locationId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"TEST ONLY — revised location\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "SmartSpot QR",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/admin/locations/{{locationId}}/qr",
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "Staff directory",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/admin/staff",
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "Create maintenance staff",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/staff",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Maintenance\",\n  \"email\": \"maintenance-test@example.invalid\",\n  \"password\": \"{{newStaffPassword}}\",\n  \"role\": \"maintenance\",\n  \"departmentId\": \"{{departmentId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "Revoke staff access",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/staff/{{maintenanceId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Management operations",
+      "item": [
+        {
+          "name": "Analytics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/admin/analytics",
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "Feedback queue",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/admin/feedback?page=1",
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "Review feedback",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/feedback/{{feedbackId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reviewed\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "Retention setting",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/admin/settings",
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        },
+        {
+          "name": "Update retention days",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/settings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"retentionDays\": 365\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Use a dedicated test environment. IDs and tokens must refer to records you are authorized to access."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+services:
+  - type: web
+    name: campusfix-api
+    runtime: node
+    buildCommand: npm ci --include=dev && npm run build -w backend
+    startCommand: npm run start -w backend
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: MONGODB_URI
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: TRACKING_SECRET
+        generateValue: true
+      - key: CONTACT_ENCRYPTION_KEY
+        sync: false
+      - key: TRUST_PROXY
+        value: "1"
+      - key: SESSION_HOURS
+        value: "8"
+      - key: RATE_LIMIT_MAX
+        value: "120"
+      - key: AI_DAILY_LIMIT
+        value: "100"
+      - key: RETENTION_DAYS
+        value: "365"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
