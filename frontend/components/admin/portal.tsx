@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  Leaf,
+  Wrench,
   LayoutDashboard,
   ClipboardList,
   MapPin,
@@ -31,6 +31,7 @@ import { api, post, patch, upload, API } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { useData } from "@/components/issues/shared";
 import { CampusMap, IncidentLocation } from "./campus-map";
+import { LocationQr, type LocationQrData } from "./location-qr";
 import {
   statusIds,
   type Issue,
@@ -101,7 +102,7 @@ export function AdminPortal({ path }: { path: string[] }) {
       <aside className="admin-sidebar">
         <Link href="/admin/dashboard" className="brand">
           <span className="brand-mark">
-            <Leaf size={22} />
+            <Wrench size={22} />
           </span>
           CampusFix
         </Link>
@@ -191,20 +192,19 @@ function Login() {
       <section className="login-story">
         <Link className="brand" href="/en">
           <span className="brand-mark">
-            <Leaf size={22} />
+            <Wrench size={22} />
           </span>
           CampusFix
         </Link>
         <div className="login-story-copy">
-          <span className="login-kicker">THE CAMPUS CARE WORKSPACE</span>
+          <span className="login-kicker">JSS STU · CAMPUS MAINTENANCE</span>
           <h1>
-            A better campus,
+            Campus maintenance,
             <br />
-            <em>together.</em>
+            <em>in one place.</em>
           </h1>
           <p>
-            Turn everyday reports into meaningful improvements. One issue, one
-            update, one fix at a time.
+            Review reported problems, assign work, and keep track of repairs.
           </p>
           <div className="login-process" aria-label="Staff workflow">
             <div>
@@ -212,8 +212,8 @@ function Login() {
                 <ClipboardList size={20} />
               </span>
               <section>
-                <strong>Review with care</strong>
-                <p>Give every campus report the attention it deserves.</p>
+                <strong>Review reports</strong>
+                <p>Check the issue, location, and any attached photos.</p>
               </section>
             </div>
             <div>
@@ -221,8 +221,8 @@ function Login() {
                 <Building2 size={20} />
               </span>
               <section>
-                <strong>Connect the right team</strong>
-                <p>Make responsibility clear and keep work moving.</p>
+                <strong>Assign maintenance</strong>
+                <p>Choose the department and staff member responsible.</p>
               </section>
             </div>
             <div>
@@ -230,8 +230,8 @@ function Login() {
                 <ShieldCheck size={20} />
               </span>
               <section>
-                <strong>Close the loop</strong>
-                <p>Share repair evidence and hear from the reporter.</p>
+                <strong>Record the repair</strong>
+                <p>Add repair evidence and check reporter feedback.</p>
               </section>
             </div>
           </div>
@@ -253,7 +253,7 @@ function Login() {
             <LockKeyhole size={23} strokeWidth={1.6} />
           </div>
           <p className="eyebrow">STAFF ACCESS</p>
-          <h2>Welcome back.</h2>
+          <h2>Staff sign in</h2>
           <p className="login-subtitle">Sign in to your campus workspace.</p>
           <form
             aria-busy={busy}
@@ -353,7 +353,7 @@ function IssueList() {
     <>
       <div className="page-heading">
         <p className="eyebrow">WORK QUEUE</p>
-        <h1>Reports that need attention</h1>
+        <h1>Reports</h1>
         <p>
           Review, assign and follow each issue through to a verified outcome.
         </p>
@@ -959,13 +959,19 @@ function IssueEditor({
   );
 }
 function Directories({ kind }: { kind: "departments" | "locations" }) {
+  const qrTrigger = useRef<HTMLButtonElement | null>(null);
   const result = useData("/admin/" + kind),
     [name, setName] = useState(""),
     [level, setLevel] = useState("area"),
     [parent, setParent] = useState(""),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false),
-    [qr, setQr] = useState<any>(null);
+    [qr, setQr] = useState<LocationQrData | null>(null),
+    [qrLoading, setQrLoading] = useState(""),
+    [qrFailure, setQrFailure] = useState<{
+      id: string;
+      message: string;
+    } | null>(null);
   const locations = kind === "locations";
   return (
     <>
@@ -1174,7 +1180,12 @@ function Directories({ kind }: { kind: "departments" | "locations" }) {
                         {locations && item.active && (
                           <Button
                             variant="ghost"
-                            onClick={async () => {
+                            disabled={!!qrLoading}
+                            onClick={async (event) => {
+                              qrTrigger.current = event.currentTarget;
+                              setQrLoading(item._id);
+                              setQrFailure(null);
+                              setMessage("");
                               try {
                                 setQr(
                                   await api(
@@ -1182,12 +1193,24 @@ function Directories({ kind }: { kind: "departments" | "locations" }) {
                                   ),
                                 );
                               } catch (e: any) {
-                                setMessage(e.message);
+                                setQrFailure({
+                                  id: item._id,
+                                  message: e.message,
+                                });
+                              } finally {
+                                setQrLoading("");
                               }
                             }}
                           >
-                            Create QR
+                            {qrLoading === item._id
+                              ? "Creating QR..."
+                              : "Create QR"}
                           </Button>
+                        )}
+                        {qrFailure && qrFailure.id === item._id && (
+                          <p role="alert" className="notice error">
+                            {qrFailure.message} Try creating the QR again.
+                          </p>
                         )}
                       </div>
                     </td>
@@ -1202,24 +1225,13 @@ function Directories({ kind }: { kind: "departments" | "locations" }) {
         </section>
       )}
       {qr && (
-        <section className="panel qr-print">
-          <h2>CampusFix</h2>
-          <p>{qr.label}</p>
-          <img
-            width={240}
-            height={240}
-            src={qr.dataUrl}
-            alt={"QR code for " + qr.label}
-          />
-          <h3>Scan to report an issue.</h3>
-          <a href={qr.url}>{qr.url}</a>
-          <div className="row no-print">
-            <Button onClick={() => window.print()}>Print QR</Button>
-            <Button variant="outline" onClick={() => setQr(null)}>
-              Close
-            </Button>
-          </div>
-        </section>
+        <LocationQr
+          qr={qr}
+          onClose={() => {
+            setQr(null);
+            requestAnimationFrame(() => qrTrigger.current?.focus());
+          }}
+        />
       )}
     </>
   );
@@ -1313,9 +1325,7 @@ function Analytics({ overview = false }: { overview?: boolean }) {
       <div className="page-heading">
         <p className="eyebrow">{overview ? "CAMPUS OVERVIEW" : "INSIGHTS"}</p>
         <h1>
-          {overview
-            ? "Every report deserves a response."
-            : "Understand what needs to improve."}
+          {overview ? "Campus overview" : "Understand what needs to improve."}
         </h1>
         <p>Calculated from saved reports. No sample figures are displayed.</p>
       </div>

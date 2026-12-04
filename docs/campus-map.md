@@ -8,6 +8,12 @@ Ten named campus places plus the Mysuru campus parent are included: Golden Jubil
 
 Configure `backend/.env`, then run `npm run import:campus -w backend`. Super administrators can also use **Sync college directory** in Departments or Locations & QR. Repeated imports do not duplicate records or overwrite edited names, active status, or pins. Existing records with matching department names are reused.
 
+## Location QR codes
+
+In **Locations & QR**, select **Create QR** on an active location. The code opens immediately in a dialog. Download the PNG, print a location poster, or open the report form to check that the location is preselected. Escape closes the dialog and returns keyboard focus to the button.
+
+The destination uses the backend's `FRONTEND_URL`. A `localhost` URL works only on the same computer; phone scans require a reachable hosted website address. Configure that address before generating posters for campus use. The dialog flags local-only links.
+
 ## Use the map
 
 1. Sign in as a super administrator or management administrator.

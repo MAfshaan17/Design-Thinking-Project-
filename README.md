@@ -15,9 +15,13 @@ This is a campus improvement project; university approval and official deploymen
 
 Actual screenshots of the local application. The homepage shows its real empty state before staff have published reports.
 
+### Public homepage
+
+![CampusFix homepage with a plain reporting guide, campus issue categories, and report tracking](docs/screenshots/home-desktop.png)
+
 ### Staff workspace — desktop sign-in
 
-![CampusFix desktop staff sign-in with a forest-green introduction panel, email and password fields, and password visibility control](docs/screenshots/staff-login-desktop.png)
+![CampusFix desktop staff sign-in with a navy introduction panel, email and password fields, and password visibility control](docs/screenshots/staff-login-desktop.png)
 
 ### Mobile experience
 
@@ -31,6 +35,10 @@ Actual screenshots of the local application. The homepage shows its real empty s
     <td valign="top"><img src="docs/screenshots/staff-login-mobile.png" width="300" alt="Responsive CampusFix staff login with email, password reveal, and a link back to public reporting" /></td>
   </tr>
 </table>
+
+### Location QR code
+
+![Location QR dialog with PNG download, print, and a link to the preselected report form](docs/screenshots/location-qr.png)
 
 ## Problem and proposed solution
 
@@ -89,7 +97,7 @@ The diagram shows the main reporting journey. Duplicate, rejected, and administr
 - **Campus Pulse:** a moderated view of published issues and community support signals.
 - **Private tracking:** progress access without creating a public user account.
 - **FixProof:** resolution evidence and original-reporter feedback.
-- **SmartSpot QR codes:** printable links associated with configured campus locations.
+- **SmartSpot QR codes:** location-specific codes that open immediately in a dialog, with PNG download and a dedicated print layout. Scanning opens the report form with that location selected.
 - **JSS STU directory:** 17 academic departments and 10 named campus places under the Mysuru campus, imported from university sources.
 - **Admin campus map:** select a report, see its location in Google Maps, confirm an exact incident pin, and open walking directions. Unconfirmed locations are clearly labelled.
 - **Staff portal:** role-based access, issue management, assignments, directories, and database-driven analytics.
@@ -250,6 +258,8 @@ See [docs/testing.md](docs/testing.md) for the scope of each verification layer 
 Historical baseline, recorded on 3 December 2026: lint, TypeScript checks, both production builds, and all 34 backend tests passed (nine domain and 25 API tests using an isolated real MongoDB replica set). See the [verification record](docs/testing.md#implementation-verification--3-december-2026) for that run and its limitations.
 
 Subsequent targeted local UI checks covered desktop/mobile staff login, password visibility, and mobile homepage overflow, producing the screenshots above. These checks do not represent a full browser-suite pass. Live cloud integrations, a deployed environment, native Kannada quality, and comprehensive accessibility remain unverified. Rerun the commands above when validating later code changes.
+
+On 5 December 2026, the refreshed frontend build and lint passed. Targeted browser checks verified immediate QR display, a valid PNG download, a single-page printed poster, Escape/focus restoration, failed-request feedback, location preselection, and desktop/mobile layout. The screenshots above reflect the updated navy theme.
 
 ## Documentation
 

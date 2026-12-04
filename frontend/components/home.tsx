@@ -14,8 +14,6 @@ import {
   BookOpen,
   Accessibility,
   Ellipsis,
-  Check,
-  MapPin,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useData, ErrorNotice, IssueCard } from "@/components/issues/shared";
@@ -63,37 +61,18 @@ export function HomePage() {
             {t("anonymous")}
           </p>
         </div>
-        <div className="hero-visual" aria-hidden="true">
-          <div className="campus-sketch">
-            <div className="sun" />
-            <div className="tree tree-one" />
-            <div className="tree tree-two" />
-            <div className="campus-building">
-              <div className="roof" />
-              <div className="building-windows">
-                {Array.from({ length: 12 }, (_, i) => (
-                  <i key={i} />
-                ))}
+        <aside className="report-guide" aria-label={t("how")}>
+          <h2>{t("how")}</h2>
+          {[1, 2, 3].map((n) => (
+            <div className="report-guide-step" key={n}>
+              <span>{n}</span>
+              <div>
+                <h3>{t("how" + n)}</h3>
+                <p>{t("how" + n + "Body")}</p>
               </div>
-              <div className="door" />
             </div>
-            <div className="campus-path" />
-          </div>
-          <div className="visual-note">
-            <span className="check-circle">
-              <Check size={20} />
-            </span>
-            <div>
-              <strong>{t("tagline")}</strong>
-              <span>
-                <MapPin size={13} /> Mysuru, Karnataka
-              </span>
-            </div>
-          </div>
-          <span className="visual-caption">
-            CAMPUSFIX / A SHARED RESPONSIBILITY
-          </span>
-        </div>
+          ))}
+        </aside>
       </section>
       <section className="categories-section">
         <div className="section-heading">
@@ -165,15 +144,6 @@ export function HomePage() {
             ))}
           </div>
         )}
-      </section>
-      <section className="how-strip">
-        {[1, 2, 3].map((n) => (
-          <div key={n}>
-            <span className="step-number">0{n}</span>
-            <h3>{t("how" + n)}</h3>
-            <p>{t("how" + n + "Body")}</p>
-          </div>
-        ))}
       </section>
     </div>
   );

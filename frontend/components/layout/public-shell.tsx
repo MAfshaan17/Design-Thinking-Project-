@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect } from "react";
 import {
-  Leaf,
+  Wrench,
   Home,
   LayoutGrid,
   Plus,
@@ -47,7 +47,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
         <div className="header-inner">
           <Link href={"/" + locale} className="brand">
             <span className="brand-mark">
-              <Leaf size={23} />
+              <Wrench size={23} />
             </span>
             <span>
               Campus<span className="brand-green">Fix</span>

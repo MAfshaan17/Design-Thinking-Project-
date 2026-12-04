@@ -4,7 +4,7 @@ test("homepage, Kannada navigation and responsive layout", async ({
 }, testInfo) => {
   await page.goto("/en");
   await expect(
-    page.getByRole("heading", { name: "A better campus starts with you." }),
+    page.getByRole("heading", { name: "Report a campus issue." }),
   ).toBeVisible();
   await expect(page.getByText("No published reports yet.")).toBeVisible();
   expect(
@@ -92,6 +92,44 @@ test("QR route preselects verified test location", async ({
     location._id,
   );
 });
+test("location QR opens immediately, downloads, prints, and restores focus", async ({
+  page,
+}) => {
+  await page.goto("/admin/login");
+  await page.getByLabel("Email address").fill("e2e@example.test");
+  await page
+    .getByLabel("Password", { exact: true })
+    .fill("E2E-only-password-12345");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.waitForURL("**/admin/dashboard");
+  await page.getByRole("link", { name: "Locations & QR", exact: true }).click();
+  const create = page
+    .getByRole("button", { name: "Create QR", exact: true })
+    .first();
+  await create.click();
+  const dialog = page.getByRole("dialog", { name: "Scan to report an issue" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("img")).toHaveJSProperty("naturalWidth", 400);
+  const download = page.waitForEvent("download");
+  await dialog.getByRole("link", { name: "Download PNG" }).click();
+  expect((await download).suggestedFilename()).toMatch(/^campusfix-.*\.png$/);
+  const link = await dialog
+    .getByRole("link", { name: "Open report form" })
+    .getAttribute("href");
+  const location = new URL(link!).searchParams.get("location");
+  await page.emulateMedia({ media: "print" });
+  await expect(dialog.getByRole("img")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Print QR" })).toBeHidden();
+  await page.emulateMedia({ media: "screen" });
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(create).toBeFocused();
+  await page.goto(link!);
+  await page.getByRole("button", { name: "Continue without a photo" }).click();
+  await expect(page.getByLabel("Choose a configured location")).toHaveValue(
+    location!,
+  );
+});
 test("staff login shows real database metrics and logout removes access", async ({
   page,
 }, testInfo) => {
@@ -102,7 +140,7 @@ test("staff login shows real database metrics and logout removes access", async 
     .fill("E2E-only-password-12345");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Every report deserves a response." }),
+    page.getByRole("heading", { name: "Campus overview" }),
   ).toBeVisible();
   await expect(page.getByText("Total reports", { exact: true })).toBeVisible();
   await page.screenshot({
@@ -110,12 +148,10 @@ test("staff login shows real database metrics and logout removes access", async 
     fullPage: true,
   });
   await page.getByRole("link", { name: "Reports", exact: true }).click();
-  await expect(
-    page.getByRole("heading", { name: "Reports that need attention" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Reports" })).toBeVisible();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Welcome back." }),
+    page.getByRole("heading", { name: "Staff sign in" }),
   ).toBeVisible();
   await page.goto("/admin/issues");
   await expect(page).toHaveURL(/\/admin\/login$/);
