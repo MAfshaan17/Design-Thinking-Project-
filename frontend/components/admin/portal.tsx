@@ -13,6 +13,10 @@ import {
   Settings,
   LogOut,
   ShieldCheck,
+  Eye,
+  EyeOff,
+  LockKeyhole,
+  LoaderCircle,
 } from "lucide-react";
 import {
   BarChart,
@@ -26,6 +30,7 @@ import {
 import { api, post, patch, upload, API } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { useData } from "@/components/issues/shared";
+import { CampusMap, IncidentLocation } from "./campus-map";
 import {
   statusIds,
   type Issue,
@@ -79,6 +84,7 @@ export function AdminPortal({ path }: { path: string[] }) {
     ...(manager
       ? [
           ["analytics", "Analytics", BarChart3],
+          ["map", "Campus map", MapPin],
           ["feedback", "Feedback", MessageSquare],
         ]
       : []),
@@ -151,6 +157,8 @@ export function AdminPortal({ path }: { path: string[] }) {
           ) : (
             <IssueList />
           )
+        ) : view === "map" && manager ? (
+          <CampusMap />
         ) : view === "analytics" && manager ? (
           <Analytics />
         ) : view === "departments" && staff.role === "super_admin" ? (
@@ -172,71 +180,164 @@ export function AdminPortal({ path }: { path: string[] }) {
   );
 }
 function Login() {
+  const [showPassword, setShowPassword] = useState(false);
   const router = useRouter(),
     [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   return (
-    <main className="login-page">
-      <Link className="brand" href="/en">
-        <span className="brand-mark">
-          <Leaf size={22} />
-        </span>
-        CampusFix
-      </Link>
-      <div className="panel">
-        <p className="eyebrow">STAFF ACCESS</p>
-        <h1>A better campus, together.</h1>
-        <p>Sign in with your authorised staff account.</p>
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            setBusy(true);
-            setError("");
-            try {
-              await api("/admin/auth/csrf");
-              await post("/admin/auth/login", { email, password });
-              setPassword("");
-              router.replace("/admin/dashboard");
-            } catch (e: any) {
-              setError(e.message);
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          <label>
-            Email address
-            <input
-              type="email"
-              autoComplete="username"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </label>
-          <label>
-            Password
-            <input
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          </label>
-          <Alert message={error} />
-          <Button disabled={busy}>{busy ? "Signing in…" : "Sign in"}</Button>
-        </form>
-        <p className="meta">
-          Accounts are provisioned by a super administrator. Public reporting
-          does not require an account.
+    <main className="staff-login">
+      <section className="login-story">
+        <Link className="brand" href="/en">
+          <span className="brand-mark">
+            <Leaf size={22} />
+          </span>
+          CampusFix
+        </Link>
+        <div className="login-story-copy">
+          <span className="login-kicker">THE CAMPUS CARE WORKSPACE</span>
+          <h1>
+            A better campus,
+            <br />
+            <em>together.</em>
+          </h1>
+          <p>
+            Turn everyday reports into meaningful improvements. One issue, one
+            update, one fix at a time.
+          </p>
+          <div className="login-process" aria-label="Staff workflow">
+            <div>
+              <span>
+                <ClipboardList size={20} />
+              </span>
+              <section>
+                <strong>Review with care</strong>
+                <p>Give every campus report the attention it deserves.</p>
+              </section>
+            </div>
+            <div>
+              <span>
+                <Building2 size={20} />
+              </span>
+              <section>
+                <strong>Connect the right team</strong>
+                <p>Make responsibility clear and keep work moving.</p>
+              </section>
+            </div>
+            <div>
+              <span>
+                <ShieldCheck size={20} />
+              </span>
+              <section>
+                <strong>Close the loop</strong>
+                <p>Share repair evidence and hear from the reporter.</p>
+              </section>
+            </div>
+          </div>
+        </div>
+        <div className="login-campus">
+          <MapPin size={17} />
+          <span>
+            JSS Science and Technology University
+            <small>Mysuru, Karnataka</small>
+          </span>
+        </div>
+      </section>
+      <section className="login-form-side">
+        <Link className="login-back" href="/en">
+          Back to CampusFix
+        </Link>
+        <div className="login-form-card">
+          <div className="login-lock">
+            <LockKeyhole size={23} strokeWidth={1.6} />
+          </div>
+          <p className="eyebrow">STAFF ACCESS</p>
+          <h2>Welcome back.</h2>
+          <p className="login-subtitle">Sign in to your campus workspace.</p>
+          <form
+            aria-busy={busy}
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setBusy(true);
+              setError("");
+              try {
+                await api("/admin/auth/csrf");
+                await post("/admin/auth/login", { email, password });
+                setPassword("");
+                router.replace("/admin/dashboard");
+              } catch (e: any) {
+                setError(e.message);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            <label>
+              Email address
+              <input
+                type="email"
+                autoComplete="username"
+                placeholder="Your staff email address"
+                spellCheck={false}
+                autoCapitalize="none"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setError("");
+                }}
+                required
+              />
+            </label>
+            <label htmlFor="staff-password" className="password-label">
+              Password
+            </label>
+            <div className="password-control">
+              <input
+                id="staff-password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
+                placeholder="Enter your password"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setError("");
+                }}
+                required
+              />
+              <button
+                type="button"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-pressed={showPassword}
+                onClick={() => setShowPassword(!showPassword)}
+              >
+                {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+              </button>
+            </div>
+            {error && (
+              <p className="login-error" role="alert">
+                {error}
+              </p>
+            )}
+            <Button disabled={busy}>
+              {busy && <LoaderCircle className="login-spinner" size={18} />}{" "}
+              {busy ? "Signing in…" : "Sign in"}
+            </Button>
+          </form>
+          <p className="login-access-note">
+            <ShieldCheck size={15} />
+            For authorised campus staff only.
+          </p>
+          <div className="login-public">
+            <strong>Here to report an issue?</strong>
+            <p>No account needed. Help us improve your campus.</p>
+            <Link href="/en/report">Report an issue</Link>
+          </div>
+        </div>
+        <p className="login-footnote">
+          CampusFix · See it. Snap it. Improve it.
         </p>
-      </div>
-      <Link href="/en/report" className="text-link">
-        Report an issue without signing in
-      </Link>
+      </section>
     </main>
   );
 }
@@ -450,6 +551,7 @@ function IssueEditor({
       <Alert message={message} />
       <div className="admin-detail-grid">
         <div>
+          {manager && <IncidentLocation id={issue.id} onSaved={reload} />}
           <section className="panel">
             <h2>Report details</h2>
             <p className="preserve-lines">{issue.description}</p>
@@ -872,9 +974,41 @@ function Directories({ kind }: { kind: "departments" | "locations" }) {
         <h1>{locations ? "Locations & SmartSpot" : "Departments"}</h1>
         <p>
           {locations
-            ? "Add verified campus locations. Do not use invented buildings or rooms."
-            : "Configure the teams responsible for campus maintenance."}
+            ? "Real campus places, ready for reporting and SmartSpot QR codes."
+            : "JSS STU academic departments, ready for report assignment."}
         </p>
+        <div className="row">
+          <span className="status">
+            {result.data?.items.filter((item: any) => item.active).length ?? 0}{" "}
+            active {kind}
+          </span>
+          <a
+            href="https://www.jssstuniv.in/Aboutprogrammes"
+            target="_blank"
+            rel="noreferrer"
+          >
+            University website ↗
+          </a>
+          <Button
+            variant="outline"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                await post("/admin/directory/import", {});
+                await result.reload();
+                setMessage("Official campus directory is up to date.");
+              } catch (error: any) {
+                setMessage(error.message);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            Sync college directory
+          </Button>
+          {locations && <Link href="/admin/map">View campus issue map →</Link>}
+        </div>
       </div>
       <Alert message={message} />
       <form
@@ -921,9 +1055,11 @@ function Directories({ kind }: { kind: "departments" | "locations" }) {
                     setParent("");
                   }}
                 >
-                  {["area", "building", "floor", "room"].map((v) => (
-                    <option key={v}>{v}</option>
-                  ))}
+                  {["area", "building", "landmark", "floor", "room"].map(
+                    (v) => (
+                      <option key={v}>{v}</option>
+                    ),
+                  )}
                 </select>
               </label>
               {level !== "area" && (
@@ -943,6 +1079,7 @@ function Directories({ kind }: { kind: "departments" | "locations" }) {
                             (
                               {
                                 building: "area",
+                                landmark: "area",
                                 floor: "building",
                                 room: "floor",
                               } as any
@@ -983,6 +1120,10 @@ function Directories({ kind }: { kind: "departments" | "locations" }) {
                       {locations
                         ? locationName(item, result.data.items)
                         : item.name}
+                      {item.shortCode && (
+                        <span className="status">{item.shortCode}</span>
+                      )}
+                      {item.group && <p className="meta">{item.group}</p>}
                     </td>
                     <td>{item.active ? "Active" : "Inactive"}</td>
                     <td>

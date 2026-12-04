@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "provision": "tsx scripts/provision.ts",
+    "import:campus": "tsx scripts/import-campus.ts",
     "retention": "tsx scripts/retention.ts"
   },
   "dependencies": {

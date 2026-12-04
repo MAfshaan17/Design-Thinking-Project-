@@ -526,6 +526,83 @@ describe("database-backed API workflow (isolated MongoDB replica set)", () => {
       ).status,
     ).toBe(400);
   });
+  it("imports the official directory idempotently and preserves local edits", async () => {
+    const run = () =>
+      manager
+        .post(base + "/admin/directory/import")
+        .set("Origin", origin)
+        .set("X-CSRF-Token", csrf)
+        .send({});
+    const first = await run();
+    expect(first.status).toBe(200);
+    expect(first.body.departments).toBe(17);
+    expect(first.body.locations).toBe(11);
+    const dept = await Department.findOne({ sourceKey: "jssstu-dept-cse" });
+    await Department.updateOne({ _id: dept!._id }, { $set: { active: false } });
+    const second = await run();
+    expect(second.body.departmentsAdded).toBe(0);
+    expect(second.body.locationsAdded).toBe(0);
+    expect((await Department.findById(dept!._id))!.active).toBe(false);
+    const locations = await request(app).get(base + "/locations");
+    expect(JSON.stringify(locations.body)).not.toMatch(
+      /mapQuery|mapPoint|sourceKey/,
+    );
+  });
+  it("restricts maps to administrators and keeps incident pins out of public and tracking responses", async () => {
+    expect((await request(app).get(base + "/admin/map")).status).toBe(401);
+    expect((await maintenance.get(base + "/admin/map")).status).toBe(403);
+    const path = base + "/admin/issues/" + issueId + "/map";
+    expect((await maintenance.get(path)).status).toBe(403);
+    const before = await manager.get(path);
+    expect(before.body.map.precision).toBe("campus");
+    const save = (point: any, version: number) =>
+      manager
+        .patch(path)
+        .set("Origin", origin)
+        .set("X-CSRF-Token", csrf)
+        .send({ point, version });
+    const point = {
+      latitude: 12.3141056,
+      longitude: 76.6130556,
+      note: "Test-only incident pin",
+    };
+    expect(
+      (await save({ ...point, latitude: 0 }, before.body.version)).status,
+    ).toBe(400);
+    const saved = await save(point, before.body.version);
+    expect(saved.status).toBe(200);
+    expect(saved.body.map.precision).toBe("incident");
+    expect(saved.body.map.mapsUrl).toContain("12.3141056");
+    expect((await save(point, before.body.version)).status).toBe(409);
+    const map = await manager.get(base + "/admin/map");
+    expect(
+      map.body.items.find((item: any) => item.id === issueId).map.point
+        .latitude,
+    ).toBe(point.latitude);
+    const publicResponse = await request(app).get(
+      base + "/issues/" + report.publicId,
+    );
+    const tracking = await request(app)
+      .post(base + "/tracking/lookup")
+      .send(report);
+    expect(publicResponse.status).toBe(200);
+    expect(tracking.status).toBe(200);
+    for (const response of [publicResponse, tracking])
+      expect(JSON.stringify(response.body)).not.toMatch(
+        /incidentPoint|latitude|longitude|Test-only incident pin/,
+      );
+    const removed = await save(null, saved.body.version);
+    expect(removed.status).toBe(200);
+    expect(removed.body.map.precision).toBe("campus");
+    const library = await Location.findOne({
+      sourceKey: "jssstu-place-library",
+    });
+    await Issue.updateOne(
+      { _id: issueId },
+      { $set: { location: library!._id } },
+    );
+    expect((await manager.get(path)).body.map.precision).toBe("search");
+  });
   it("persists general feedback and logs out securely", async () => {
     const worker = await Admin.findOne({ email: "other@example.test" });
     await Admin.updateOne(

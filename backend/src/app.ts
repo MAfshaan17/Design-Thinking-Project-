@@ -56,6 +56,13 @@ import {
 import { analyse } from "./services/ai.service.js";
 import { similarReports } from "./services/duplicate.service.js";
 import { suggestPriority } from "./services/priority.service.js";
+import {
+  campusContext,
+  googleMapLinks,
+  incidentMap,
+  pointSchema,
+} from "./services/campus-map.service.js";
+import { importCampusDirectory } from "./services/campus-directory.service.js";
 
 const throttle = (limit: number, windowMs: number) =>
   rateLimit({
@@ -735,6 +742,50 @@ export function createApp(config: Config) {
       pages: Math.ceil(total / 20),
     });
   });
+  staff.post("/directory/import", allow("super_admin"), async (_req, res) => {
+    const result = await importCampusDirectory();
+    await audit(
+      String(res.locals.staff._id),
+      "import_campus_directory",
+      "jssstu",
+    );
+    res.json(result);
+  });
+  staff.get("/map", allow(...managerRoles), async (req, res) => {
+    const filter: any = {};
+    if (req.query.status) filter.status = text(1, 50).parse(req.query.status);
+    const [issues, total] = await Promise.all([
+      Issue.find(filter)
+        .select("+incidentPoint")
+        .sort({ updatedAt: -1 })
+        .skip((page(req) - 1) * 20)
+        .limit(20)
+        .lean(),
+      Issue.countDocuments(filter),
+    ]);
+    res.json({
+      items: await Promise.all(
+        issues.map(async (issue) => ({
+          id: String(issue._id),
+          publicId: issue.publicId,
+          title: issue.title,
+          status: issue.status,
+          locationText: issue.locationText,
+          version: issue.version,
+          map: await incidentMap(issue),
+        })),
+      ),
+      total,
+      page: page(req),
+      pages: Math.ceil(total / 20),
+      campus: {
+        ...campusContext,
+        ...googleMapLinks(
+          `${campusContext.latitude},${campusContext.longitude}`,
+        ),
+      },
+    });
+  });
   staff.use("/issues/:id", async (req, res, next) => {
     const issue = await Issue.findById(objectId(req.params.id));
     if (!issue) return fail(404, "NOT_FOUND", "Report not found.");
@@ -745,6 +796,54 @@ export function createApp(config: Config) {
       return fail(403, "FORBIDDEN", "This report is not assigned to you.");
     res.locals.issue = issue;
     next();
+  });
+  staff.get("/issues/:id/map", allow(...managerRoles), async (_req, res) => {
+    const issue = await Issue.findById(res.locals.issue._id)
+      .select("+incidentPoint")
+      .lean();
+    res.json({ map: await incidentMap(issue), version: issue!.version });
+  });
+  staff.patch("/issues/:id/map", allow(...managerRoles), async (req, res) => {
+    const input = z
+      .object({
+        point: pointSchema.nullable(),
+        version: z.number().int().min(0),
+      })
+      .parse(req.body);
+    const issue = await transaction(async (session) => {
+      const updated = await Issue.findOneAndUpdate(
+        { _id: res.locals.issue._id, version: input.version },
+        {
+          ...(input.point
+            ? {
+                $set: {
+                  incidentPoint: {
+                    ...input.point,
+                    confirmedAt: new Date(),
+                    confirmedBy: res.locals.staff._id,
+                  },
+                },
+              }
+            : { $unset: { incidentPoint: 1 } }),
+          $inc: { version: 1 },
+        },
+        { new: true, runValidators: true, session },
+      ).select("+incidentPoint");
+      if (!updated)
+        return fail(
+          409,
+          "CONFLICT",
+          "This report changed. Refresh before saving the pin.",
+        );
+      await audit(
+        String(res.locals.staff._id),
+        input.point ? "confirm_incident_pin" : "remove_incident_pin",
+        String(updated._id),
+        session,
+      );
+      return updated;
+    });
+    res.json({ map: await incidentMap(issue), version: issue.version });
   });
   staff.get("/issues/:id", async (_req, res) => {
     const issue = res.locals.issue;
@@ -1162,11 +1261,12 @@ export function createApp(config: Config) {
     const input = z
       .object({
         name: text(1, 100),
-        kind: z.enum(["area", "building", "floor", "room"]),
+        kind: z.enum(["area", "building", "floor", "room", "landmark"]),
         parent: id.optional(),
       })
       .parse(req.body);
     const expected: Record<string, string> = {
+      landmark: "area",
       building: "area",
       floor: "building",
       room: "floor",

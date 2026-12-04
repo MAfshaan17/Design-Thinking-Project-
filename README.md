@@ -2,7 +2,129 @@
 
 **See it. Snap it. Improve it.**
 
-CampusFix is a campus infrastructure reporting application intended for JSS Science and Technology University, Mysuru. It supports anonymous public reporting and a separate authorized staff workflow. The institution name identifies the intended setting; this project does not claim official endorsement or invent campus locations, statistics, or research findings.
+This is project is build for Design thinking project.
+CampusFix connects campus infrastructure reports with the people responsible for fixing them. Built for the JSS Science and Technology University, Mysuru context, it gives students a simple reporting experience and staff a dedicated workspace to review, assign, and resolve issues.
+
+**Anonymous reporting · English & Kannada · Private tracking · Staff review · Repair feedback**
+
+[Screenshots](#project-screenshots) · [Problem & solution](#problem-and-proposed-solution) · [How it works](#how-campusfix-works) · [Tech stack](#technology-used) · [Run locally](#install-and-run) · [Documentation](#documentation)
+
+This is a campus improvement project; university approval and official deployment are not implied.
+
+## Project screenshots
+
+Actual screenshots of the local application. The homepage shows its real empty state before staff have published reports.
+
+### Staff workspace — desktop sign-in
+
+![CampusFix desktop staff sign-in with a forest-green introduction panel, email and password fields, and password visibility control](docs/screenshots/staff-login-desktop.png)
+
+### Mobile experience
+
+<table>
+  <tr>
+    <th>Public homepage</th>
+    <th>Staff sign-in</th>
+  </tr>
+  <tr>
+    <td valign="top"><img src="docs/screenshots/home-mobile.png" width="300" alt="CampusFix mobile homepage with issue categories, reporting and tracking actions, Campus Pulse, and workflow explanation" /></td>
+    <td valign="top"><img src="docs/screenshots/staff-login-mobile.png" width="300" alt="Responsive CampusFix staff login with email, password reveal, and a link back to public reporting" /></td>
+  </tr>
+</table>
+
+## Problem and proposed solution
+
+An everyday campus problem—a leaking tap, a broken light, unreliable Wi-Fi, or damaged classroom equipment—needs a clear path from discovery to repair. When reports are scattered across conversations and informal messages, users can be unsure whom to contact, staff can receive duplicate complaints, and reporters may never learn whether the issue was resolved.
+
+CampusFix proposes one shared reporting and maintenance workflow:
+
+| Problem to address                                          | Proposed solution in CampusFix                                                                    |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Reporting takes effort or requires finding the right person | A mobile-friendly report form with optional photo and contact details; no public account required |
+| Staff receive incomplete or repeated reports                | Structured categories and locations, duplicate suggestions, and human review                      |
+| Responsibility and progress are unclear                     | Staff assignment, priority, validated status transitions, and a report history                    |
+| Reporters cannot follow up easily                           | A private tracking token for checking progress without registering                                |
+| A repair is marked complete without reporter feedback       | Resolution evidence and FixProof feedback to confirm the repair or flag a persistent problem      |
+| Public visibility risks exposing sensitive information      | Moderation before publication and separate public/private data responses                          |
+| Language or screen size creates friction                    | English/Kannada public navigation and responsive layouts                                          |
+
+These are design goals and implemented mechanisms, not measured claims about campus response times. The [research plan](docs/user-research.md) describes how to validate the problem and usability with campus participants.
+
+## How CampusFix works
+
+1. **Notice and report.** Open the website or scan a location's SmartSpot QR code. Choose a category, describe the issue, add its location, and optionally attach a photo. Contact details are optional.
+2. **Review suggestions.** With consent and a configured Gemini service, the application can suggest details from a photo. The reporter can edit suggestions or complete the report manually. Potential duplicates help avoid repeated reports.
+3. **Save the tracking token.** After the API persists the report, it returns a reference and private tracking capability. The reporter uses this to follow progress.
+4. **Staff verify and assign.** Authorized staff review the issue, set its priority, assign maintenance work, and decide whether it is appropriate for public Campus Pulse publication.
+5. **Maintenance records progress.** Assigned staff update the workflow and submit repair evidence. The API checks permissions and allowed status transitions.
+6. **Close the feedback loop.** The original reporter can confirm that the repair worked or report that the problem persists. Administrative closure and reporter confirmation remain distinct outcomes.
+
+```mermaid
+flowchart LR
+    A[Notice a campus issue] --> B[Submit report]
+    B --> C[Staff review]
+    C --> D[Verify and assign]
+    D --> E[Maintenance work]
+    E --> F[Submit resolution evidence]
+    F --> G{Reporter feedback}
+    G -->|Fixed| H[Confirmed]
+    G -->|Problem persists| I[Reopened for review]
+    I --> C
+```
+
+The diagram shows the main reporting journey. Duplicate, rejected, and administratively closed reports are additional controlled branches. See the [architecture and lifecycle](docs/architecture.md) for details.
+
+### Who uses it?
+
+| User                     | Main actions                                                                                                               |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Public reporter          | Submit anonymously, browse moderated reports, support an existing issue, track a personal report, and give repair feedback |
+| Management administrator | Review reports, manage assignments and publication, and monitor issue analytics                                            |
+| Maintenance staff        | Access assigned work, record progress, and submit resolution evidence                                                      |
+| Super administrator      | Manage staff access, campus directories, settings, and administrative operations                                           |
+
+### Feature highlights
+
+- **Snap & Report:** optional photo-based reporting with editable AI suggestions and a manual fallback.
+- **Campus Pulse:** a moderated view of published issues and community support signals.
+- **Private tracking:** progress access without creating a public user account.
+- **FixProof:** resolution evidence and original-reporter feedback.
+- **SmartSpot QR codes:** printable links associated with configured campus locations.
+- **JSS STU directory:** 17 academic departments and 10 named campus places under the Mysuru campus, imported from university sources.
+- **Admin campus map:** select a report, see its location in Google Maps, confirm an exact incident pin, and open walking directions. Unconfirmed locations are clearly labelled.
+- **Staff portal:** role-based access, issue management, assignments, directories, and database-driven analytics.
+- **Bilingual interface:** English and Kannada public navigation with layouts for desktop and mobile.
+
+## Technology used
+
+| Layer                     | Technologies                                                                 | Purpose                                                               |
+| ------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Frontend                  | Next.js 16, React 19, TypeScript                                             | Application routes, reusable interfaces, and typed client code        |
+| Styling & UI              | Tailwind CSS 4, custom CSS, Radix Slot, Lucide icons                         | Responsive visual design and interface primitives                     |
+| Forms & translation       | React Hook Form, Zod, next-intl                                              | Form handling, validation, and English/Kannada messages               |
+| Analytics UI              | Recharts                                                                     | Charts based on stored issue data                                     |
+| Backend                   | Node.js 22+, Express 5, TypeScript                                           | REST endpoints and workflow enforcement                               |
+| Database                  | MongoDB, Mongoose                                                            | Reports, users, assignments, directories, sessions, and audit records |
+| Authentication & security | Argon2, express-session, connect-mongo, Helmet, CSRF protection, rate limits | Password hashing, server-side staff sessions, and request protection  |
+| Media                     | Cloudinary, Multer, Sharp                                                    | Image upload, processing, and protected media delivery                |
+| Optional AI               | Google Gemini                                                                | Consented image-based reporting suggestions                           |
+| QR codes                  | qrcode                                                                       | Printable SmartSpot location links                                    |
+| Testing & quality         | Vitest, Supertest, Playwright, ESLint, Prettier                              | Domain/API tests, browser journeys, and code checks                   |
+| Delivery                  | npm workspaces, GitHub Actions; Vercel/Render/Atlas deployment guidance      | Coordinated builds, CI, and documented hosting setup                  |
+
+### System architecture
+
+```mermaid
+flowchart TD
+    P[Public reporter: English / Kannada] --> F[Next.js frontend]
+    S[Authorized staff] --> F
+    F -->|REST requests| A[Express API /api/v1]
+    A --> D[(MongoDB)]
+    A --> M[Cloudinary media]
+    A --> G[Optional Gemini suggestions]
+```
+
+The backend owns authorization, validation, moderation, and lifecycle decisions. Provider secrets stay on the server. Public responses exclude private contact information and staff-only data.
 
 ## Repository
 
@@ -81,9 +203,9 @@ For repeatable installation after the lockfile is present, use `npm ci`. Keep al
 
 ## Configuration and provisioning
 
-Core backend configuration requires `MONGODB_URI`, `SESSION_SECRET` and `TRACKING_SECRET` (each at least 32 characters), `CONTACT_ENCRYPTION_KEY` (64 hexadecimal characters), and `FRONTEND_URL`. Generate independent 32-byte secrets with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Keep the tracking derivation key stable across ordinary session-secret rotations so submission retries retain their original tracking capability. Follow `backend/.env.example` for all settings. `frontend/.env.example` documents the browser API URL. Only backend configuration may contain provider secrets.
+Core backend configuration requires `MONGODB_URI`, `SESSION_SECRET` and `TRACKING_SECRET` (the two secrets must each be at least 32 characters), `CONTACT_ENCRYPTION_KEY` (64 hexadecimal characters), and `FRONTEND_URL`. Generate independent 32-byte secrets with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Keep the tracking derivation key stable across ordinary session-secret rotations so submission retries retain their original tracking capability. Follow `backend/.env.example` for all settings. `frontend/.env.example` documents the browser API URL. Only backend configuration may contain provider secrets.
 
-Create a dedicated Atlas database and least-privilege database user. Production and tests must never share a database. Supply verified locations and departments through the authorized management interface; there is no invented university directory or known default administrator password.
+Create a dedicated Atlas database and least-privilege database user. Production and tests must never share a database. Import the source-verified JSS STU directory with `npm run import:campus -w backend`, or use **Sync college directory** as a super administrator. Staff can add further approved locations and departments. There is no built-in default administrator password.
 
 The provisioning script prompts for administrator name/email and reads a temporary `PROVISION_PASSWORD` environment variable (14–128 characters). It creates a super administrator and refuses to overwrite an existing email. Set the password without entering it into shell history.
 
@@ -125,10 +247,13 @@ The browser suite uses installed Microsoft Edge on Windows and Playwright Chromi
 
 See [docs/testing.md](docs/testing.md) for the scope of each verification layer and the acceptance matrix. A build or mocked service test does not prove a real external-service integration. Actual test results should be read alongside the final implementation handoff and test output; do not infer passing results from this command list.
 
-Recorded on 3 December 2026: lint, TypeScript checks, both production builds, and all 34 backend tests passed (nine domain and 25 API tests using an isolated real MongoDB replica set). The final installation audit reported zero vulnerabilities across 479 packages. No browser journey was verified: the first attempt stopped on missing next-intl configuration; that was repaired and rebuilt, but approval for the browser rerun was declined. Live cloud integrations, mobile/accessibility behavior, and deployed services remain unverified. See the [full verification record](docs/testing.md#implementation-verification--3-december-2026).
+Historical baseline, recorded on 3 December 2026: lint, TypeScript checks, both production builds, and all 34 backend tests passed (nine domain and 25 API tests using an isolated real MongoDB replica set). See the [verification record](docs/testing.md#implementation-verification--3-december-2026) for that run and its limitations.
+
+Subsequent targeted local UI checks covered desktop/mobile staff login, password visibility, and mobile homepage overflow, producing the screenshots above. These checks do not represent a full browser-suite pass. Live cloud integrations, a deployed environment, native Kannada quality, and comprehensive accessibility remain unverified. Rerun the commands above when validating later code changes.
 
 ## Documentation
 
+- [Campus directory, incident maps, and source references](docs/campus-map.md)
 - [Architecture](docs/architecture.md), [API reference](docs/api-documentation.md), and [Postman collection](docs/CampusFix.postman_collection.json)
 - [Security and privacy](docs/security-and-privacy.md)
 - [Deployment and service setup](docs/deployment.md)

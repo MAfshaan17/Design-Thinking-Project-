@@ -6,6 +6,16 @@ const ref = (model: string, required = false) => ({
   required,
 });
 const options = { timestamps: true, strict: "throw" as const };
+const mapPointSchema = new Schema(
+  {
+    latitude: { type: Number, min: 12.3, max: 12.33, required: true },
+    longitude: { type: Number, min: 76.6, max: 76.63, required: true },
+    note: { type: String, maxlength: 300 },
+    confirmedAt: Date,
+    confirmedBy: ref("Admin"),
+  },
+  { _id: false },
+);
 const issueSchema = new Schema(
   {
     publicId: { type: String, unique: true, required: true },
@@ -22,6 +32,7 @@ const issueSchema = new Schema(
     category: { type: String, enum: categories, required: true },
     location: ref("Location"),
     locationText: { type: String, maxlength: 200 },
+    incidentPoint: { type: mapPointSchema, select: false },
     media: ref("Media"),
     status: { type: String, enum: statuses, default: "Submitted" },
     priority: {
@@ -72,11 +83,17 @@ const locationSchema = new Schema(
     name: { type: String, required: true, maxlength: 100 },
     kind: {
       type: String,
-      enum: ["area", "building", "floor", "room"],
+      enum: ["area", "building", "floor", "room", "landmark"],
       required: true,
     },
     parent: ref("Location"),
     active: { type: Boolean, default: true },
+    sourceKey: { type: String, unique: true, sparse: true },
+    sourceUrl: String,
+    sourceCheckedAt: Date,
+    group: String,
+    mapQuery: String,
+    mapPoint: { type: mapPointSchema, select: false },
   },
   options,
 );
@@ -88,6 +105,11 @@ export const Department = mongoose.model(
     {
       name: { type: String, unique: true, required: true, maxlength: 120 },
       active: { type: Boolean, default: true },
+      sourceKey: { type: String, unique: true, sparse: true },
+      shortCode: String,
+      group: String,
+      sourceUrl: String,
+      sourceCheckedAt: Date,
     },
     options,
   ),

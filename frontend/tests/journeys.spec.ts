@@ -115,7 +115,7 @@ test("staff login shows real database metrics and logout removes access", async 
   ).toBeVisible();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "A better campus, together." }),
+    page.getByRole("heading", { name: "Welcome back." }),
   ).toBeVisible();
   await page.goto("/admin/issues");
   await expect(page).toHaveURL(/\/admin\/login$/);
