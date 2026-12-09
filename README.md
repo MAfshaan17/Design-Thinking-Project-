@@ -277,4 +277,3 @@ Configure and verify the real service integrations, provision authorized staff, 
 
 Known limits: real Atlas/Cloudinary/Gemini credentials were not supplied; there is no claimed live cloud deployment or provider integration verification. `npm run retention -w backend` only reports eligible records and orphan media; it never deletes data or schedules cleanup. Image moderation requires human review and does not automatically redact faces or private text. Request-rate counters are process-local; review shared enforcement before scaling the API across instances. Native Kannada quality, real-device accessibility, operational response times, and user research remain to be validated by people on campus.
 
-No license for public redistribution has been selected; see [LICENSE](LICENSE).
