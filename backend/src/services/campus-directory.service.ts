@@ -41,7 +41,7 @@ export async function importCampusDirectory() {
         mapQuery: "JSS Science and Technology University Mysuru",
       },
     },
-    { upsert: true, new: true, runValidators: true },
+    { upsert: true, returnDocument: "after", runValidators: true },
   );
   for (const entry of universityLocations) {
     const sourceKey = "jssstu-place-" + entry.key;

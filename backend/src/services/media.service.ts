@@ -43,7 +43,7 @@ export async function cleanImage(buffer: Buffer) {
 export async function uploadImage(
   buffer: Buffer,
   config: Config,
-  purpose = "report",
+  purpose: "report" | "resolution" = "report",
 ) {
   if (
     !config.CLOUDINARY_API_SECRET ||
