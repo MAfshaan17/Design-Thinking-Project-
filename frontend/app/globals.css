@@ -2933,3 +2933,63 @@ select,
     margin-top: 14px;
   }
 }
+
+.voice {
+  min-width: 0;
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 1px solid #bfcedf;
+  border-radius: 12px;
+  background: #f6f9fc;
+  color: #163553;
+}
+.voice legend {
+  font-weight: 700;
+  padding-inline: 0.3rem;
+}
+.voice .meta {
+  color: #405471;
+  margin: 0 0 0.75rem;
+}
+.voice-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+.voice-controls label {
+  flex: 1 1 11rem;
+  margin: 0;
+}
+.voice-controls .button,
+.voice-controls select,
+.issue-card button {
+  min-height: 44px;
+}
+.voice [role="status"]:not(:empty) {
+  margin-top: 0.75rem;
+  font-weight: 600;
+}
+.private-evidence {
+  margin: 0;
+  min-width: 0;
+}
+.private-evidence img {
+  width: 100%;
+  height: auto;
+  max-height: 26rem;
+  object-fit: contain;
+}
+.issue-content,
+.review-summary,
+.timeline li,
+.preserve-lines,
+.report-page label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .voice-controls .button {
+    width: 100%;
+  }
+}

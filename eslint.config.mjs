@@ -6,6 +6,8 @@ export default ts.config(
       ".local/**",
       "**/node_modules/**",
       "**/.next/**",
+      "**/playwright-report/**",
+      "**/test-results/**",
       "**/dist/**",
       "**/next-env.d.ts",
     ],

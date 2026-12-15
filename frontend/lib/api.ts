@@ -22,6 +22,9 @@ export async function api<T = any>(
   try {
     response = await fetch(API + path, {
       ...options,
+      signal: options.signal
+        ? AbortSignal.any([options.signal, AbortSignal.timeout(30000)])
+        : AbortSignal.timeout(30000),
       headers,
       credentials: "include",
       cache: "no-store",
@@ -33,7 +36,13 @@ export async function api<T = any>(
       0,
     );
   }
-  const data = await response.json();
+  const data = await response.json().catch(() => {
+    throw new ApiError(
+      "Invalid response",
+      "INVALID_RESPONSE",
+      response.status >= 400 ? response.status : 502,
+    );
+  });
   if (!response.ok)
     throw new ApiError(
       data.error?.message ?? "Please try again.",
