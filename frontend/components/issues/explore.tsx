@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   useData,
@@ -36,6 +36,15 @@ export function Explore() {
     page: String(page),
   });
   const result = useData("/issues?" + params);
+  useEffect(() => {
+    if (
+      !result.loading &&
+      !result.error &&
+      result.data &&
+      page > Math.max(1, result.data.pages)
+    )
+      setPage(Math.max(1, result.data.pages));
+  }, [result.loading, result.error, result.data, page]);
   function change(setter: (value: string) => void, value: string) {
     setter(value);
     setPage(1);
@@ -51,13 +60,14 @@ export function Explore() {
         className="search-row"
         onSubmit={(e) => {
           e.preventDefault();
-          change(setQuery, search);
+          change(setQuery, search.trim());
         }}
       >
         <label className="grow">
           <span className="sr-only">{t("search")}</span>
           <input
             type="search"
+            maxLength={100}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t("searchPlaceholder")}
@@ -119,6 +129,31 @@ export function Explore() {
           </select>
         </label>
       </div>
+      <Button
+        variant="ghost"
+        disabled={
+          !(
+            search ||
+            query ||
+            category ||
+            status ||
+            location ||
+            page !== 1 ||
+            sort !== "latest"
+          )
+        }
+        onClick={() => {
+          setSearch("");
+          setQuery("");
+          setCategory("");
+          setLocation("");
+          setStatus("");
+          setSort("latest");
+          setPage(1);
+        }}
+      >
+        {t("resetFilters")}
+      </Button>
       {result.loading ? (
         <div className="skeleton" aria-label={t("loading")} />
       ) : result.error ? (
@@ -138,17 +173,17 @@ export function Explore() {
       <div className="pagination">
         <Button
           variant="outline"
-          disabled={page === 1}
+          disabled={result.loading || page === 1}
           onClick={() => setPage(page - 1)}
         >
           {t("previous")}
         </Button>
-        <span>
+        <span aria-live="polite">
           {page} / {Math.max(1, result.data?.pages ?? 1)}
         </span>
         <Button
           variant="outline"
-          disabled={page >= (result.data?.pages ?? 1)}
+          disabled={result.loading || page >= (result.data?.pages ?? 1)}
           onClick={() => setPage(page + 1)}
         >
           {t("nextPage")}

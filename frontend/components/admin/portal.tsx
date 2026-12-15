@@ -1,4 +1,5 @@
 "use client";
+import messages from "@/messages/en.json";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -417,6 +418,27 @@ function IssueList() {
                       <td>{issue.locationText}</td>
                       <td>
                         <span className="status">{issue.status}</span>
+                        {![
+                          "Closed",
+                          "Confirmed",
+                          "Rejected",
+                          "Duplicate",
+                        ].includes(issue.status) && (
+                          <div className="meta">
+                            {messages.ageDays.replace(
+                              "{days}",
+                              String(
+                                Math.max(
+                                  0,
+                                  Math.floor(
+                                    (Date.now() - Date.parse(issue.createdAt)) /
+                                      86400000,
+                                  ),
+                                ),
+                              ),
+                            )}
+                          </div>
+                        )}
                       </td>
                       <td>{issue.priority}</td>
                       <td>
