@@ -83,7 +83,11 @@ export async function analyse(
       const raw = data.candidates?.[0]?.content?.parts
         ?.map((p: any) => p.text ?? "")
         .join("");
-      return aiSchema.parse(JSON.parse(raw));
+      return {
+        ...aiSchema.parse(JSON.parse(raw)),
+        suggestedDepartment: "",
+        suggestedPriority: "normal" as const,
+      };
     } catch {
       break;
     }

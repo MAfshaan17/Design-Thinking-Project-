@@ -123,6 +123,12 @@ afterAll(async () => {
   await mongo?.stop();
 });
 describe("database-backed API workflow (isolated MongoDB replica set)", () => {
+  it("rejects invalid public filters and fractional pages", async () => {
+    for (const query of ["page=1.2", "status=unknown", "sort=unknown"])
+      await request(app)
+        .get(base + "/issues?" + query)
+        .expect(400);
+  });
   it("blocks unauthenticated management access", async () =>
     expect((await request(app).get(base + "/admin/issues")).status).toBe(401));
   it("requires CSRF and correct origin for staff mutations", async () => {
