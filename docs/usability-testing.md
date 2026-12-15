@@ -32,3 +32,17 @@ Record start/end timestamps, completion (independent/assisted/failed), errors, r
 ## Reporting
 
 Report sample size and recruitment limitations; summarize distributions rather than only averages. Separate findings from hypotheses and recommendations. Rank issues by harm and task obstruction, not merely frequency. Re-test repaired critical issues. Have campus stakeholders approve operational wording, contact access, emergency guidance, and data retention. Publish no participant identities or invented quotes.
+
+## Design Thinking iteration for reporting and follow-up
+
+1. **Empathize.** Ask first-time users to show how they describe a fault on a phone. Invite Kannada speakers, people using assistive technology and maintenance staff. Explore privacy in shared spaces. These are research questions. No interviews have been conducted for this iteration.
+2. **Define.** Typing may slow reporting. A failed microphone or suggestion must leave a usable draft. Reporters need to understand who can access a link and whether a repair needs confirmation. Staff need to distinguish old work from recently updated work.
+3. **Ideate.** Compare typing with optional sentence-by-sentence dictation. Try a separate speech language selector, reviewable photo suggestions, resettable public filters, and elapsed days alongside the staff update date.
+4. **Prototype.** Use the existing three screens. Dictate after typing, change the language, deny permission and retry. Edit a location, reset Campus Pulse, then use a private test link to inspect before and after photos. Ask what happens after partial repair.
+5. **Test.** Follow the protocol above. Browser mocks check control behavior only. Run the following checks with participants before making usability claims.
+
+- [ ] Record independent first-attempt successes divided by all first attempts, including abandonments. Count success only after the participant retains a valid private link.
+- [ ] Time opening the form through receipt of a reference. Report median and range by language and input method. Count corrections, permission errors, retries and duplicate submissions separately.
+- [ ] Compare English and Kannada transcripts with intended meaning on real devices. Include an unsupported language, a noisy setting and typing alone. Record no audio or private tokens.
+- [ ] Verify keyboard focus, announcements, stop controls, 200% zoom, narrow screens and reduced motion with participants' usual tools.
+- [ ] Rate tracking clarity and repair satisfaction separately from 1 (very dissatisfied) to 5 (very satisfied). Record why and whether participants could distinguish fixed, partial and unresolved outcomes.

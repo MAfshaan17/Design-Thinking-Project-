@@ -93,6 +93,7 @@ The diagram shows the main reporting journey. Duplicate, rejected, and administr
 
 ### Feature highlights
 
+- **Speak Your Issue** is optional on the Describe step. Choose English (India) or Kannada independently of the page language. Start the microphone, speak one sentence, then stop and check the appended text. Typing remains available. Browser providers may process audio and may lack Kannada support.
 - **Snap & Report:** optional photo-based reporting with editable AI suggestions and a manual fallback.
 - **Campus Pulse:** a moderated view of published issues and community support signals.
 - **Private tracking:** progress access without creating a public user account.
@@ -178,10 +179,10 @@ The root npm workspace coordinates both applications. Production persistence use
 
 ## Install and run
 
-Use Node.js 22+ and npm. From this repository directory:
+Use a current Node.js 22 LTS patch or Node.js 24 and npm. From this repository directory:
 
 ```sh
-npm install
+npm ci
 ```
 
 Windows PowerShell:

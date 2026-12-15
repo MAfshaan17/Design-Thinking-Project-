@@ -89,3 +89,11 @@ Commit: ____ Date: ____ Reviewer: ____ Environment: ____
 | Campus usability study | See usability-testing.md                     | Not recorded | Participants required    |
 
 Record actual failures and skipped checks. Do not replace “not run” with “passed” because code compiles or a mocked test succeeds.
+
+## Enhancement verification on 15 December 2026
+
+The starting branch passed typecheck, lint, both builds and 36 backend tests. Ten of twelve browser tests passed. Both failures came from the network-error assertion matching the Next.js route announcer as well as the form alert. The updated assertion checks the alert inside main.
+
+A clean staged copy on Windows with Node 24.16.0, npm 11.13.0, disposable MongoDB 7.0.24 and Microsoft Edge passed npm ci, npm run typecheck, npm run lint, npm test (37 tests), npm run build and npm run test:e2e (24 tests across desktop and emulated mobile). npm reported zero known vulnerabilities in that install. Generated Playwright reports and test output are excluded from source linting.
+
+Browser tests simulate speech events, optional photo services and search pagination. The manual reporting and private tracking journey uses the test API and database. These checks do not establish live speech accuracy, hosted session persistence, provider availability, native translation quality, physical phone compatibility or WCAG conformance. Follow the [usability protocol](usability-testing.md) and [deployment checks](deployment.md) before rollout.
