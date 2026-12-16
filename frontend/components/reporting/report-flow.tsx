@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { VoiceInput } from "./voice-input";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
@@ -45,10 +46,11 @@ const schema = z
       "other",
     ]),
     locationId: z.string(),
-    locationText: z.string().max(200),
+    locationText: z.string().trim().max(200),
+    room: z.string().trim().max(100),
     suggestedPriority: z.enum(["low", "normal", "high", "urgent"]),
-    name: z.string().max(100),
-    email: z.union([z.literal(""), z.email()]),
+    name: z.string().trim().max(100),
+    email: z.union([z.literal(""), z.email().max(254)]),
     phone: z.union([z.literal(""), z.string().regex(/^[+\d ()-]{7,25}$/)]),
   })
   .refine((v) => v.locationId || v.locationText.trim().length >= 3, {
@@ -56,6 +58,16 @@ const schema = z
     message: "Location required",
   });
 type Values = z.infer<typeof schema>;
+const suggestionsSchema = z.object({
+  suggestedTitle: z.string().trim().min(5).max(120),
+  suggestedDescription: z.string().trim().min(10).max(3000),
+  suggestedCategory: schema.shape.category,
+  suggestedPriority: schema.shape.suggestedPriority,
+  suggestedDepartment: z.string().max(120),
+  visibleObservations: z.array(z.string().max(300)).max(8),
+  needsClarification: z.boolean(),
+  clarificationQuestion: z.string().max(300),
+});
 export function ReportFlow() {
   const t = useTranslations(),
     locale = useLocale(),
@@ -66,10 +78,14 @@ export function ReportFlow() {
     [file, setFile] = useState<File | null>(null),
     [preview, setPreview] = useState(""),
     [consent, setConsent] = useState(false),
+    [speaking, setSpeaking] = useState(false),
+    [preparing, setPreparing] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [progress, setProgress] = useState<number | null>(null),
-    [suggestions, setSuggestions] = useState<any>(null),
+    [suggestions, setSuggestions] = useState<z.infer<
+      typeof suggestionsSchema
+    > | null>(null),
     [department, setDepartment] = useState(""),
     [search, setSearch] = useState(""),
     [similar, setSimilar] = useState<Issue[]>([]),
@@ -86,11 +102,17 @@ export function ReportFlow() {
   const {
     register,
     watch,
+    getValues,
     setValue,
     handleSubmit,
     formState: { errors },
   } = useForm<Values>({
-    resolver: zodResolver(schema),
+    resolver: (values, context, options) =>
+      zodResolver(schema)(
+        step === 1 ? { ...values, name: "", phone: "", email: "" } : values,
+        context,
+        options,
+      ),
     defaultValues: {
       title: "",
       description: "",
@@ -99,6 +121,7 @@ export function ReportFlow() {
         : "other",
       locationId: "",
       locationText: "",
+      room: "",
       suggestedPriority: "normal",
       name: "",
       email: "",
@@ -106,6 +129,17 @@ export function ReportFlow() {
     },
   });
   const values = watch();
+  const places = locations.data?.items ?? [];
+  const selectedPlace = places.find((place) => place._id === values.locationId);
+  const selectedName = selectedPlace ? locationName(selectedPlace, places) : "";
+  const roomLimit = Math.max(0, Math.min(100, 200 - selectedName.length - 3));
+  const matches = places.filter(
+    (place) =>
+      place._id === values.locationId ||
+      locationName(place, places)
+        .toLowerCase()
+        .includes(search.trim().toLowerCase()),
+  );
   useEffect(() => {
     const selected = query.get("location");
     if (selected && locations.data?.items.some((item) => item._id === selected))
@@ -122,16 +156,21 @@ export function ReportFlow() {
   }, [file]);
   useEffect(() => {
     heading.current?.focus();
-  }, [step]);
+  }, [step, success]);
   async function choose(input: File | undefined) {
-    if (!input) return;
+    if (!input || busy || preparing) return;
+    setPreparing(true);
     setError("");
     try {
       setFile(await compressImage(input));
+      setConsent(false);
+      setValue("suggestedPriority", "normal");
       uploaded.current = null;
       setSuggestions(null);
-    } catch (error) {
-      setError(localizedError(error, t));
+    } catch {
+      setError(t("photoError"));
+    } finally {
+      setPreparing(false);
     }
   }
   async function getSuggestions() {
@@ -143,14 +182,17 @@ export function ReportFlow() {
       body.append("photo", file);
       body.append("consent", "true");
       body.append("locale", locale);
-      const { suggestions: s } = await api("/reports/analyse", {
+      const response = await api<{ suggestions: unknown }>("/reports/analyse", {
         method: "POST",
         body,
       });
+      const s = suggestionsSchema.parse(response.suggestions);
       setSuggestions(s);
-      setValue("title", s.suggestedTitle);
-      setValue("description", s.suggestedDescription);
-      setValue("category", s.suggestedCategory);
+      if (!getValues("title").trim()) setValue("title", s.suggestedTitle);
+      if (!getValues("description").trim())
+        setValue("description", s.suggestedDescription);
+      if (getValues("category") === "other")
+        setValue("category", s.suggestedCategory);
       setValue("suggestedPriority", s.suggestedPriority);
       setDepartment(s.suggestedDepartment);
       setStep(1);
@@ -161,6 +203,11 @@ export function ReportFlow() {
     }
   }
   async function review(data: Values) {
+    if (busy || speaking) return;
+    if (data.locationId && (!selectedPlace || data.room.length > roomLimit)) {
+      setError(t("roomLimit", { count: roomLimit }));
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -179,7 +226,7 @@ export function ReportFlow() {
       setBusy(false);
     }
   }
-  async function submit() {
+  async function submit(values: Values) {
     if (!privacy) {
       setError(t("privacyError"));
       return;
@@ -208,6 +255,7 @@ export function ReportFlow() {
           category: values.category,
           locationId: values.locationId || undefined,
           locationText: values.locationId ? undefined : values.locationText,
+          room: values.locationId && values.room ? values.room : undefined,
           suggestedPriority: values.suggestedPriority,
           ...(uploaded.current ?? {}),
           contact: Object.keys(contact).length ? contact : undefined,
@@ -215,8 +263,14 @@ export function ReportFlow() {
         },
         { "Idempotency-Key": key.current },
       );
-      setSuccess(result);
-      sessionStorage.removeItem("campusfix-draft");
+      setSuccess(
+        z
+          .object({
+            publicId: z.string().regex(/^CF-[A-F0-9]{12}$/),
+            token: z.string().regex(/^[A-Za-z0-9_-]{40,128}$/),
+          })
+          .parse(result),
+      );
     } catch (error) {
       setError(localizedError(error, t));
     } finally {
@@ -235,7 +289,9 @@ export function ReportFlow() {
           <div className="success-icon">
             <Check size={32} />
           </div>
-          <h1>{t("success")}</h1>
+          <h1 tabIndex={-1} ref={heading}>
+            {t("success")}
+          </h1>
           <p>{t("reference")}</p>
           <strong className="reference">{success.publicId}</strong>
           <h2>{t("saveLink")}</h2>
@@ -257,8 +313,30 @@ export function ReportFlow() {
               <Copy size={18} />
               {copied ? t("copied") : t("copy")}
             </Button>
+            {typeof navigator.share === "function" && (
+              <Button
+                variant="outline"
+                onClick={async () => {
+                  try {
+                    await navigator.share({
+                      url: window.location.origin + tracking,
+                    });
+                  } catch (error) {
+                    if (!(
+                      error instanceof DOMException &&
+                      error.name === "AbortError"
+                    ))
+                      setError(t("loadError"));
+                  }
+                }}
+              >
+                {t("sharePrivate")}
+              </Button>
+            )}
             <Button asChild variant="outline">
-              <Link href={tracking}>{t("openTrack")}</Link>
+              <Link prefetch={false} href={tracking}>
+                {t("openTrack")}
+              </Link>
             </Button>
             <input
               readOnly
@@ -278,7 +356,7 @@ export function ReportFlow() {
   return (
     <div className="page report-page">
       <div className="page-heading">
-        <p className="eyebrow">SNAP & REPORT</p>
+        <p className="eyebrow">{t("report")}</p>
         <h1>{t("reportTitle")}</h1>
         <p>{t("reportHelp")}</p>
       </div>
@@ -307,6 +385,7 @@ export function ReportFlow() {
           </h2>
           {error && <ErrorNotice message={error} />}
           <div aria-live="polite">
+            {preparing && <p>{t("preparePhoto")}</p>}
             {busy && (
               <p className="meta">
                 {progress !== null
@@ -343,6 +422,7 @@ export function ReportFlow() {
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
+                    disabled={busy || preparing}
                     capture="environment"
                     onChange={(e) => void choose(e.target.files?.[0])}
                   />
@@ -351,6 +431,7 @@ export function ReportFlow() {
                   <ImagePlus size={18} />
                   {t(preview ? "replace" : "upload")}
                   <input
+                    disabled={busy || preparing}
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
                     onChange={(e) => void choose(e.target.files?.[0])}
@@ -359,9 +440,14 @@ export function ReportFlow() {
               </div>
               {preview && (
                 <button
+                  disabled={busy || preparing}
                   className="text-button"
                   onClick={() => {
+                    if (busy || preparing) return;
                     setFile(null);
+                    setConsent(false);
+                    setSuggestions(null);
+                    setValue("suggestedPriority", "normal");
                     uploaded.current = null;
                   }}
                 >
@@ -373,6 +459,7 @@ export function ReportFlow() {
                   <label className="checkbox-label">
                     <input
                       type="checkbox"
+                      disabled={busy || preparing}
                       checked={consent}
                       onChange={(e) => setConsent(e.target.checked)}
                     />
@@ -382,7 +469,10 @@ export function ReportFlow() {
                   <Button
                     variant="outline"
                     disabled={
-                      !consent || busy || capabilities.data?.ai === false
+                      !consent ||
+                      preparing ||
+                      busy ||
+                      capabilities.data?.ai === false
                     }
                     onClick={getSuggestions}
                   >
@@ -398,7 +488,7 @@ export function ReportFlow() {
               )}
               <div className="form-actions">
                 <Button
-                  disabled={busy}
+                  disabled={busy || preparing}
                   onClick={() => {
                     setError("");
                     setStep(1);
@@ -469,18 +559,19 @@ export function ReportFlow() {
               <label>
                 {t("title")}
                 <input
+                  disabled={busy}
                   {...register("title")}
                   placeholder={t("titlePlaceholder")}
                   aria-invalid={!!errors.title}
                   maxLength={120}
                 />
                 {errors.title && (
-                  <span className="error-text">{t("requiredError")}</span>
+                  <span className="error-text">{t("titleLength")}</span>
                 )}
               </label>
               <label>
                 {t("category")}
-                <select {...register("category")}>
+                <select disabled={busy} {...register("category")}>
                   {categoryIds.map((id) => (
                     <option key={id} value={id}>
                       {t("categories." + id)}
@@ -491,19 +582,39 @@ export function ReportFlow() {
               <label>
                 {t("description")}
                 <textarea
+                  disabled={busy}
                   {...register("description")}
                   rows={4}
+                  maxLength={3000}
                   placeholder={t("descriptionPlaceholder")}
                   aria-invalid={!!errors.description}
                 />
                 {errors.description && (
-                  <span className="error-text">{t("requiredError")}</span>
+                  <span className="error-text">{t("descriptionLength")}</span>
                 )}
               </label>
+              <VoiceInput
+                active={speaking}
+                onActive={setSpeaking}
+                disabled={busy}
+                append={(text) => {
+                  const previous = getValues("description");
+                  const next =
+                    previous +
+                    (previous && !/\s$/.test(previous) ? " " : "") +
+                    text;
+                  if (next.length > 3000) return false;
+                  setValue("description", next, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
+                  return true;
+                }}
+              />
               {suggestions && (
                 <label>
                   {t("priority")}
-                  <select {...register("suggestedPriority")}>
+                  <select disabled={busy} {...register("suggestedPriority")}>
                     {["low", "normal", "high", "urgent"].map((v) => (
                       <option key={v} value={v}>
                         {t(v)}
@@ -518,47 +629,67 @@ export function ReportFlow() {
                   {t("location")}
                 </h3>
                 <p className="meta">{t("institution")}</p>
-                {locations.data?.items.length ? (
+                {locations.loading ? (
+                  <p role="status">{t("loading")}</p>
+                ) : locations.error ? (
+                  <ErrorNotice
+                    message={t("directoryError")}
+                    onRetry={locations.reload}
+                  />
+                ) : places.length ? (
                   <>
+                    <p className="meta">{t("placeHelp")}</p>
                     <label>
                       {t("locationSearch")}
                       <input
                         type="search"
+                        disabled={busy}
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                       />
                     </label>
                     <label>
                       {t("chooseLocation")}
-                      <select {...register("locationId")}>
+                      <select
+                        disabled={busy}
+                        {...register("locationId")}
+                        value={values.locationId}
+                      >
                         <option value="">{t("otherLocation")}</option>
-                        {locations.data.items
-                          .filter((item) =>
-                            locationName(item, locations.data!.items)
-                              .toLowerCase()
-                              .includes(search.toLowerCase()),
-                          )
-                          .map((item) => (
-                            <option key={item._id} value={item._id}>
-                              {locationName(item, locations.data!.items)}
-                            </option>
-                          ))}
+                        {matches.map((place) => (
+                          <option key={place._id} value={place._id}>
+                            {locationName(place, places)}
+                          </option>
+                        ))}
                       </select>
                     </label>
                   </>
                 ) : (
                   <p className="notice">{t("directoryEmpty")}</p>
                 )}
+                {selectedPlace && roomLimit > 0 && (
+                  <label>
+                    {t("optionalRoom")}
+                    <input
+                      disabled={busy}
+                      {...register("room")}
+                      maxLength={roomLimit}
+                      placeholder={t("roomExample")}
+                    />
+                  </label>
+                )}
                 {!values.locationId && (
                   <label>
                     {t("locationDetail")}
                     <input
+                      disabled={busy}
                       {...register("locationText")}
+                      maxLength={200}
                       placeholder={t("locationPlaceholder")}
                       aria-invalid={!!errors.locationText}
                     />
                     {errors.locationText && (
-                      <span className="error-text">{t("requiredError")}</span>
+                      <span className="error-text">{t("placeLength")}</span>
                     )}
                   </label>
                 )}
@@ -567,11 +698,16 @@ export function ReportFlow() {
                 <Button
                   type="button"
                   variant="ghost"
-                  onClick={() => setStep(0)}
+                  disabled={busy}
+                  onClick={() => {
+                    setSpeaking(false);
+                    setError("");
+                    setStep(0);
+                  }}
                 >
                   {t("back")}
                 </Button>
-                <Button type="submit" disabled={busy}>
+                <Button type="submit" disabled={busy || speaking}>
                   {t("next")}
                 </Button>
               </div>
@@ -589,12 +725,9 @@ export function ReportFlow() {
                   <p className="location-line">
                     <MapPin size={17} />
                     {values.locationId
-                      ? locationName(
-                          locations.data!.items.find(
-                            (v) => v._id === values.locationId,
-                          )!,
-                          locations.data!.items,
-                        )
+                      ? [selectedName, values.room.trim()]
+                          .filter(Boolean)
+                          .join(" / ")
                       : values.locationText}
                   </p>
                 </div>
@@ -614,7 +747,12 @@ export function ReportFlow() {
                   </button>
                 </div>
               )}
-              <details className="contact-details">
+              <details
+                className="contact-details"
+                open={
+                  errors.name || errors.email || errors.phone ? true : undefined
+                }
+              >
                 <summary>{t("contactTitle")}</summary>
                 <p className="meta">{t("contactHelp")}</p>
                 {(["name", "email", "phone"] as const).map((key) => (
@@ -622,6 +760,11 @@ export function ReportFlow() {
                     {t(key)}
                     <input
                       {...register(key)}
+                      disabled={busy}
+                      aria-invalid={!!errors[key]}
+                      maxLength={
+                        key === "email" ? 254 : key === "phone" ? 25 : 100
+                      }
                       type={
                         key === "email"
                           ? "email"
@@ -641,6 +784,7 @@ export function ReportFlow() {
               <label className="checkbox-label">
                 <input
                   type="checkbox"
+                  disabled={busy}
                   checked={privacy}
                   onChange={(e) => setPrivacy(e.target.checked)}
                 />
@@ -651,7 +795,7 @@ export function ReportFlow() {
                   variant="ghost"
                   disabled={busy}
                   onClick={() => {
-                    key.current = "";
+                    setError("");
                     setStep(1);
                   }}
                 >

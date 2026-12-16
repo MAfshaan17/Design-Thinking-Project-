@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { MapPin, Users, RefreshCw } from "lucide-react";
@@ -10,32 +10,29 @@ export function useData<T = any>(path: string) {
   const [data, setData] = useState<T | null>(null),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true);
+  const pending = useRef<AbortController | null>(null);
   const reload = useCallback(() => {
+    pending.current?.abort();
+    const controller = new AbortController();
+    pending.current = controller;
     setLoading(true);
     setError("");
-    return api<T>(path)
-      .then(setData)
-      .catch((error) => setError(error.message))
-      .finally(() => setLoading(false));
-  }, [path]);
-  useEffect(() => {
-    let live = true;
-    setLoading(true);
-    setError("");
-    api<T>(path)
+    return api<T>(path, { signal: controller.signal })
       .then((value) => {
-        if (live) setData(value);
+        if (!controller.signal.aborted) setData(value);
       })
       .catch((error) => {
-        if (live) setError(error.message);
+        if (!controller.signal.aborted) setError(error.message);
       })
       .finally(() => {
-        if (live) setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       });
-    return () => {
-      live = false;
-    };
   }, [path]);
+  useEffect(() => {
+    setData(null);
+    void reload();
+    return () => pending.current?.abort();
+  }, [reload]);
   return { data, error, loading, reload };
 }
 export function Status({ status }: { status: string }) {
@@ -60,7 +57,7 @@ export function ErrorNotice({
     <div className="notice error" role="alert">
       <span>{message ?? t("loadError")}</span>
       {onRetry && (
-        <Button variant="ghost" onClick={onRetry}>
+        <Button type="button" variant="ghost" onClick={onRetry}>
           <RefreshCw size={16} />
           {t("retry")}
         </Button>
@@ -95,7 +92,18 @@ export function IssueCard({ issue }: { issue: Issue }) {
     [supported, setSupported] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  useEffect(() => {
+    try {
+      setSupported(
+        localStorage.getItem("campusfix-supported-" + issue.publicId) === "1",
+      );
+    } catch {
+      /* storage unavailable */
+    }
+  }, [issue.publicId]);
   async function support() {
+    if (busy || supported) return;
+    setError("");
     setBusy(true);
     try {
       const data = await post(
@@ -105,6 +113,11 @@ export function IssueCard({ issue }: { issue: Issue }) {
       );
       setCount(data.supportCount);
       setSupported(true);
+      try {
+        localStorage.setItem("campusfix-supported-" + issue.publicId, "1");
+      } catch {
+        /* server still deduplicates */
+      }
     } catch (error) {
       setError(localizedError(error, t));
     } finally {

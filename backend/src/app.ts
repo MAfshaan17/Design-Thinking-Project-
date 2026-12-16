@@ -31,6 +31,7 @@ import {
 } from "./models/index.js";
 import {
   categories,
+  statuses,
   reportSchema,
   trackingSchema,
   feedbackSchema,
@@ -84,8 +85,8 @@ const upload = multer({
 const objectId = (value: unknown) =>
   new mongoose.Types.ObjectId(id.parse(value));
 const page = (req: Request) =>
-  Math.max(1, Math.min(10000, Number(req.query.page) || 1));
-const published = { publicVisible: true, moderation: "approved" };
+  z.coerce.number().int().min(1).max(10000).default(1).parse(req.query.page);
+const published = { publicVisible: true, moderation: "approved" } as const;
 const allow =
   (...allowed: string[]): RequestHandler =>
   (_req, res, next) => {
@@ -131,7 +132,11 @@ async function locationLabel(locationId: string) {
   }
   return parts.join(" / ");
 }
-async function ownedMedia(mediaId: string, owner: string, purpose: string) {
+async function ownedMedia(
+  mediaId: string,
+  owner: string,
+  purpose: "report" | "resolution",
+) {
   const media = await Media.findOne({
     _id: objectId(mediaId),
     ownerHash: hash(owner),
@@ -186,17 +191,35 @@ export function createApp(config: Config) {
       crossOriginResourcePolicy: { policy: "cross-origin" },
     }),
   );
+  const publicOrigins = [config.FRONTEND_URL];
+  if (
+    config.NODE_ENV === "development" &&
+    config.FRONTEND_URL === "http://localhost:3000"
+  ) {
+    publicOrigins.push(
+      "http://localhost:3001",
+      "http://127.0.0.1:3000",
+      "http://127.0.0.1:3001",
+    );
+  }
   app.use(
-    cors({
-      origin: config.FRONTEND_URL,
-      credentials: true,
-      allowedHeaders: [
-        "Content-Type",
-        "X-CSRF-Token",
-        "Idempotency-Key",
-        "X-Browser-Token",
-      ],
-    }),
+    cors<Request>((req, callback) =>
+      callback(null, {
+        origin:
+          /^\/api\/v1\/(locations|reports|media|capabilities|issues|tracking|stats|feedback|categories)(\/|$)/.test(
+            req.path,
+          )
+            ? publicOrigins
+            : config.FRONTEND_URL,
+        credentials: true,
+        allowedHeaders: [
+          "Content-Type",
+          "X-CSRF-Token",
+          "Idempotency-Key",
+          "X-Browser-Token",
+        ],
+      }),
+    ),
   );
   app.use(express.json({ limit: "32kb" }));
   app.use("/api", (_req, res, next) => {
@@ -328,7 +351,11 @@ export function createApp(config: Config) {
       return;
     }
     const locationText = input.locationId
-      ? await locationLabel(input.locationId)
+      ? text(1, 200).parse(
+          [await locationLabel(input.locationId), input.room]
+            .filter(Boolean)
+            .join(" / "),
+        )
       : input.locationText;
     const media = input.mediaId
       ? await ownedMedia(input.mediaId, input.mediaToken!, "report")
@@ -406,7 +433,9 @@ export function createApp(config: Config) {
     const filter: any = { ...published };
     if (req.query.category)
       filter.category = z.enum(categories).parse(req.query.category);
-    if (req.query.status) filter.status = text(1, 50).parse(req.query.status);
+    if (req.query.status)
+      filter.status = z.enum(statuses).parse(req.query.status);
+    if (req.query.sort) z.enum(["latest", "support"]).parse(req.query.sort);
     if (req.query.location) filter.location = objectId(req.query.location);
     if (req.query.q) {
       const q = text(1, 100)
@@ -421,8 +450,8 @@ export function createApp(config: Config) {
       Issue.find(filter)
         .sort(
           req.query.sort === "support"
-            ? { supportCount: -1, updatedAt: -1 }
-            : { updatedAt: -1 },
+            ? { supportCount: -1, updatedAt: -1, _id: -1 }
+            : { updatedAt: -1, _id: -1 },
         )
         .skip((page(req) - 1) * 12)
         .limit(12)
@@ -518,7 +547,7 @@ export function createApp(config: Config) {
   api.post("/tracking/lookup", async (req, res) => {
     const issue = await tracked(req.body);
     const history = await History.find({ issue: issue._id })
-      .sort({ at: 1 })
+      .sort({ at: 1, _id: 1 })
       .select("from to note at actor")
       .lean();
     const department = issue.department
@@ -827,7 +856,7 @@ export function createApp(config: Config) {
             : { $unset: { incidentPoint: 1 } }),
           $inc: { version: 1 },
         },
-        { new: true, runValidators: true, session },
+        { returnDocument: "after", runValidators: true, session },
       ).select("+incidentPoint");
       if (!updated)
         return fail(
@@ -963,7 +992,7 @@ export function createApp(config: Config) {
   staff.patch("/issues/:id/status", async (req, res) => {
     const input = z
       .object({
-        status: text(1, 50),
+        status: z.enum(statuses),
         note: text(3, 1500),
         version: z.number().int(),
         duplicateOf: id.optional(),
@@ -1244,7 +1273,7 @@ export function createApp(config: Config) {
     const item = await Department.findByIdAndUpdate(
       objectId(req.params.id),
       { $set: input },
-      { new: true, runValidators: true },
+      { returnDocument: "after", runValidators: true },
     );
     if (!item) return fail(404, "NOT_FOUND", "Department not found.");
     await audit(
@@ -1313,7 +1342,7 @@ export function createApp(config: Config) {
     const item = await Location.findByIdAndUpdate(
       locationId,
       { $set: input },
-      { new: true, runValidators: true },
+      { returnDocument: "after", runValidators: true },
     );
     if (!item) return fail(404, "NOT_FOUND", "Location not found.");
     await audit(
@@ -1401,7 +1430,7 @@ export function createApp(config: Config) {
     const item = await Admin.findByIdAndUpdate(
       staffId,
       { $set: changes, $inc: { sessionVersion: 1 } },
-      { new: true, runValidators: true },
+      { returnDocument: "after", runValidators: true },
     );
     if (!item) return fail(404, "NOT_FOUND", "Staff member not found.");
     await audit(String(res.locals.staff._id), "update_staff", staffId);

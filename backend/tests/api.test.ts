@@ -123,6 +123,19 @@ afterAll(async () => {
   await mongo?.stop();
 });
 describe("database-backed API workflow (isolated MongoDB replica set)", () => {
+  it("restricts cross-origin access outside the configured test origin", async () => {
+    const response = await request(app)
+      .options(base + "/reports/similar")
+      .set("Origin", "http://localhost:3001")
+      .set("Access-Control-Request-Method", "POST");
+    expect(response.headers["access-control-allow-origin"]).toBeUndefined();
+  });
+  it("rejects invalid public filters and fractional pages", async () => {
+    for (const query of ["page=1.2", "status=unknown", "sort=unknown"])
+      await request(app)
+        .get(base + "/issues?" + query)
+        .expect(400);
+  });
   it("blocks unauthenticated management access", async () =>
     expect((await request(app).get(base + "/admin/issues")).status).toBe(401));
   it("requires CSRF and correct origin for staff mutations", async () => {
@@ -497,6 +510,28 @@ describe("database-backed API workflow (isolated MongoDB replica set)", () => {
       name: "TEST ONLY Campus area",
       kind: "area",
     });
+    const located = await request(app)
+      .post(base + "/reports")
+      .set("Idempotency-Key", "room".repeat(12))
+      .send({
+        ...body,
+        locationText: undefined,
+        locationId: String(area._id),
+        room: "  Room 204  ",
+      })
+      .expect(201);
+    const tracked = await request(app)
+      .post(base + "/tracking/lookup")
+      .send(located.body)
+      .expect(200);
+    expect(tracked.body.issue.locationText).toBe(
+      "TEST ONLY Campus area / Room 204",
+    );
+    await request(app)
+      .post(base + "/reports")
+      .set("Idempotency-Key", "badroom".repeat(8))
+      .send({ ...body, room: "204" })
+      .expect(400);
     const response = await manager.get(
       base + "/admin/locations/" + area._id + "/qr",
     );

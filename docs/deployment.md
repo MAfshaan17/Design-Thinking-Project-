@@ -7,26 +7,32 @@ CampusFix is configured for a Next.js frontend on Vercel, an Express backend on 
 Install Node.js 22 or later and npm. From the repository root:
 
 ```sh
-npm install
+npm ci
 ```
 
 Windows PowerShell:
 
 ```powershell
-Copy-Item backend/.env.example backend/.env
-Copy-Item frontend/.env.example frontend/.env.local
+if (-not (Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }
+if (-not (Test-Path frontend/.env.local)) { Copy-Item frontend/.env.example frontend/.env.local }
 ```
 
 macOS/Linux:
 
 ```sh
-cp backend/.env.example backend/.env
-cp frontend/.env.example frontend/.env.local
+cp -n backend/.env.example backend/.env
+cp -n frontend/.env.example frontend/.env.local
 ```
 
 Edit the copied files locally. Never commit them. Generate independent secrets using a cryptographically secure generator; for example, `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. `SESSION_SECRET` and `TRACKING_SECRET` each need at least 32 characters; `CONTACT_ENCRYPTION_KEY` must contain exactly 64 hexadecimal characters. Generate a different value for each. Keep `TRACKING_SECRET` stable during normal session-secret rotation: it derives the private token for idempotent report retries. A compromised tracking key requires a deliberate credential migration/recovery policy. Do not reuse production secrets in tests. See the [README provisioning instructions](../README.md#configuration-and-provisioning) for creating the first super administrator without a default password.
 
 Run `npm run dev:api` and `npm run dev:web` in separate terminals. The frontend runs at `http://localhost:3000`; the default API base is `http://localhost:5000/api/v1`. Database configuration is required for persisted reporting and staff sessions. Optional integrations may be left unconfigured; manual reporting must remain available when AI is unavailable, while photo upload requires configured storage.
+
+### Local reporting connection checks
+
+Open http://localhost:3000/en/report for the full site. If Next.js starts on 3001, public reporting also works there when the API runs in development with FRONTEND_URL=http://localhost:3000. Staff sign-in requires the configured origin. Production accepts only the configured origin. Check http://localhost:5000/health and http://localhost:5000/api/v1/locations if the dropdown cannot load. Restart the API after changing configuration.
+
+Choose a listed location and optionally add a room, floor or landmark. For an unlisted place, choose Other and enter a description. The directory can be retried without submitting the form.
 
 ## MongoDB Atlas
 
@@ -79,3 +85,11 @@ In staging, run the full report → moderation → assignment → repair evidenc
 The institution must approve the service owner, moderation policy, authorized staff, verified locations/departments, emergency guidance, privacy notice, retention periods, AI processing, and native Kannada copy. Assign responsibility for incident response, access review, dependency updates, provider spending, backup restoration, and deletion requests. No official university approval is claimed by this repository.
 
 `npm run retention -w backend` is a dry-run inventory only. It counts eligible contact records on old terminal reports and unattached media older than 24 hours; it deletes nothing. The management retention setting does not schedule automatic deletion. Approved cleanup must cover both database records and Cloudinary objects, with an audit and backup policy.
+
+## Voice and database upgrade checks
+
+Use npm ci with a current Node 22 LTS patch or Node 24. Preserve existing environment files. The lockfile includes Mongoose 9, MongoDB driver 7 and connect-mongo 6. Stage against a restored backup first. Check replica-set transactions, indexes, staff session persistence across API restarts, logout and expiry before rollout. Retain the previous release and backup for rollback. The test harness uses disposable databases and a separate session store.
+
+Use HTTPS or localhost. The frontend allows same-origin microphone access so client navigation into reporting works. Keep third-party frames blocked. Verify proxy headers, OS permissions, denial and retry on each intended browser. No speech key is needed. CampusFix receives description text and does not upload or store microphone audio itself. Review the browser provider's processing terms with campus privacy staff. Avoid recording the URL fragment, request bodies, idempotency keys or clipboard contents in monitoring. Anyone receiving a private link can act as the reporter.
+
+For isolated tests with a preinstalled MongoDB executable, set MONGOMS_SYSTEM_BINARY to its absolute path and MONGOMS_VERSION to the matching version before npm ci and verification. Otherwise allow the test package to download its binary. Never supply a production database for tests.

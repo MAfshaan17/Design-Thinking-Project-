@@ -93,6 +93,7 @@ The diagram shows the main reporting journey. Duplicate, rejected, and administr
 
 ### Feature highlights
 
+- **Speak Your Issue** is optional on the Describe step. Choose English (India) or Kannada independently of the page language. Start the microphone, speak one sentence, then stop and check the appended text. Typing remains available. Browser providers may process audio and may lack Kannada support.
 - **Snap & Report:** optional photo-based reporting with editable AI suggestions and a manual fallback.
 - **Campus Pulse:** a moderated view of published issues and community support signals.
 - **Private tracking:** progress access without creating a public user account.
@@ -178,10 +179,10 @@ The root npm workspace coordinates both applications. Production persistence use
 
 ## Install and run
 
-Use Node.js 22+ and npm. From this repository directory:
+Use a current Node.js 22 LTS patch or Node.js 24 and npm. From this repository directory:
 
 ```sh
-npm install
+npm ci
 ```
 
 Windows PowerShell:
@@ -276,4 +277,5 @@ On 5 December 2026, the refreshed frontend build and lint passed. Targeted brows
 Configure and verify the real service integrations, provision authorized staff, enter approved campus data, and complete native Kannada review, accessibility testing, a privacy/security review, and real-user usability testing. Set moderation ownership, retention periods, emergency guidance, provider budgets, backups and incident procedures. The sub-30-second reporting journey is an unmeasured target. Anonymous reporting does not guarantee absolute technical anonymity.
 
 Known limits: real Atlas/Cloudinary/Gemini credentials were not supplied; there is no claimed live cloud deployment or provider integration verification. `npm run retention -w backend` only reports eligible records and orphan media; it never deletes data or schedules cleanup. Image moderation requires human review and does not automatically redact faces or private text. Request-rate counters are process-local; review shared enforcement before scaling the API across instances. Native Kannada quality, real-device accessibility, operational response times, and user research remain to be validated by people on campus.
+
 

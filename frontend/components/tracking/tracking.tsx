@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { LockKeyhole, CheckCircle2, Clock } from "lucide-react";
-import { post, API } from "@/lib/api";
+import { ApiError, post, API } from "@/lib/api";
 import {
   Status,
   ErrorNotice,
@@ -36,19 +36,35 @@ export function Tracking() {
       );
     }
   }, []);
+  function clearReport() {
+    setData(null);
+    setMessage("");
+    setError("");
+    setComment("");
+    setRating("");
+    setResult("fixed");
+  }
   async function lookup() {
+    const publicId = reference.trim().toUpperCase();
+    const secret = token.trim();
+    setReference(publicId);
+    setToken(secret);
     setBusy(true);
     setError("");
     try {
       setData(
         await post("/tracking/lookup", {
-          publicId: reference.trim().toUpperCase(),
-          token: token.trim(),
+          publicId,
+          token: secret,
         }),
       );
     } catch (error) {
       setData(null);
-      setError(localizedError(error, t));
+      setError(
+        error instanceof ApiError && error.status === 400
+          ? t("trackError")
+          : localizedError(error, t),
+      );
     } finally {
       setBusy(false);
     }
@@ -73,7 +89,12 @@ export function Tracking() {
           {t("reference")}
           <input
             value={reference}
-            onChange={(e) => setReference(e.target.value)}
+            disabled={busy}
+            maxLength={15}
+            onChange={(e) => {
+              clearReport();
+              setReference(e.target.value);
+            }}
             placeholder="CF-..."
             autoComplete="off"
             required
@@ -83,8 +104,13 @@ export function Tracking() {
           {t("privateToken")}
           <input
             value={token}
+            disabled={busy}
+            maxLength={128}
             type="password"
-            onChange={(e) => setToken(e.target.value)}
+            onChange={(e) => {
+              clearReport();
+              setToken(e.target.value);
+            }}
             autoComplete="off"
             required
           />
@@ -121,6 +147,19 @@ export function Tracking() {
                 )}
               </div>
             )}
+            <p className="notice">
+              {t(
+                data.issue.status === "Resolution Submitted"
+                  ? "repairPending"
+                  : ["Confirmed", "Closed", "Duplicate", "Rejected"].includes(
+                        data.issue.status,
+                      )
+                    ? "nextDone"
+                    : ["Assigned", "In Progress"].includes(data.issue.status)
+                      ? "nextWork"
+                      : "nextReview",
+              )}
+            </p>
             <h3>{t("timeline")}</h3>
             <ol className="timeline">
               {data.history.map((item: any) => (
@@ -193,7 +232,6 @@ export function Tracking() {
                     }
                   }}
                 >
-                  <p>{t("repairPending")}</p>
                   <fieldset>
                     <legend>{t("sendFeedback")}</legend>
                     {[
@@ -283,7 +321,7 @@ function PrivatePhoto({
     };
   }, [mediaId, reference, token]);
   return (
-    <figure>
+    <figure className="private-evidence">
       <figcaption>{label}</figcaption>
       {url ? (
         <img src={url} alt={label} />

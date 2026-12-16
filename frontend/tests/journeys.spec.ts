@@ -78,6 +78,14 @@ test("anonymous no-photo report persists and private tracking works", async ({
     path: testInfo.outputPath("tracking.png"),
     fullPage: true,
   });
+  await page.locator("input[type=password]").fill("invalid");
+  await expect(
+    page.getByRole("heading", { name: "E2E only: water leaking under basin" }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Find my report" }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    "private token",
+  );
 });
 test("QR route preselects verified test location", async ({
   page,
@@ -88,7 +96,7 @@ test("QR route preselects verified test location", async ({
   const location = data.items[0];
   await page.goto("/report?location=" + location._id);
   await page.getByRole("button", { name: "Continue without a photo" }).click();
-  await expect(page.getByLabel("Choose a configured location")).toHaveValue(
+  await expect(page.getByLabel("Choose a campus location")).toHaveValue(
     location._id,
   );
 });
@@ -126,7 +134,7 @@ test("location QR opens immediately, downloads, prints, and restores focus", asy
   await expect(create).toBeFocused();
   await page.goto(link!);
   await page.getByRole("button", { name: "Continue without a photo" }).click();
-  await expect(page.getByLabel("Choose a configured location")).toHaveValue(
+  await expect(page.getByLabel("Choose a campus location")).toHaveValue(
     location!,
   );
 });
@@ -172,7 +180,9 @@ test("network failure keeps the reporting form and does not show success", async
     .fill("TEST ONLY manual location");
   await page.route("**/api/v1/reports/similar", (route) => route.abort());
   await page.getByRole("button", { name: "Continue", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("Unable to connect");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    "Unable to connect",
+  );
   await expect(page.getByLabel("Issue title", { exact: true })).toHaveValue(
     "E2E test network recovery",
   );
