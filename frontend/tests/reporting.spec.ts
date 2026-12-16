@@ -212,3 +212,40 @@ test("Campus Pulse resets search, sorting, filters and page", async ({
   ).toHaveValue("latest");
   await expect(page.getByText("1 / 2")).toBeVisible();
 });
+
+test("directory room and manual location stay separate through review", async ({
+  page,
+}) => {
+  await page.goto("/en/report");
+  await page.getByText(en.noPhoto).click();
+  await page.getByLabel(en.title, { exact: true }).fill("Ceiling repair");
+  await page
+    .getByLabel(en.description, { exact: true })
+    .fill("A ceiling tile has come loose.");
+  await page
+    .getByLabel(en.locationDetail, { exact: true })
+    .fill("Manual test area");
+  const place = page.getByRole("combobox", { name: en.chooseLocation });
+  await place.selectOption({ index: 1 });
+  await page.getByLabel(en.optionalRoom).fill("Room 204");
+  await page.getByRole("button", { name: en.next, exact: true }).click();
+  await expect(page.locator(".review-summary")).toContainText(" / Room 204");
+  await page.getByRole("button", { name: en.back, exact: true }).click();
+  await place.selectOption("");
+  await expect(page.getByLabel(en.locationDetail, { exact: true })).toHaveValue(
+    "Manual test area",
+  );
+});
+test("location directory retry keeps the form open", async ({ page }) => {
+  await page.route("**/api/v1/locations", (route) => route.abort(), {
+    times: 1,
+  });
+  await page.goto("/en/report");
+  await page.getByText(en.noPhoto).click();
+  await expect(page.getByText(en.directoryError)).toBeVisible();
+  await page.getByRole("button", { name: en.retry }).click();
+  await expect(
+    page.getByRole("combobox", { name: en.chooseLocation }),
+  ).toBeVisible();
+  await expect(page.getByText(en.titleLength)).toHaveCount(0);
+});

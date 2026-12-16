@@ -46,7 +46,8 @@ const schema = z
       "other",
     ]),
     locationId: z.string(),
-    locationText: z.string().max(200),
+    locationText: z.string().trim().max(200),
+    room: z.string().trim().max(100),
     suggestedPriority: z.enum(["low", "normal", "high", "urgent"]),
     name: z.string().trim().max(100),
     email: z.union([z.literal(""), z.email().max(254)]),
@@ -120,6 +121,7 @@ export function ReportFlow() {
         : "other",
       locationId: "",
       locationText: "",
+      room: "",
       suggestedPriority: "normal",
       name: "",
       email: "",
@@ -127,6 +129,17 @@ export function ReportFlow() {
     },
   });
   const values = watch();
+  const places = locations.data?.items ?? [];
+  const selectedPlace = places.find((place) => place._id === values.locationId);
+  const selectedName = selectedPlace ? locationName(selectedPlace, places) : "";
+  const roomLimit = Math.max(0, Math.min(100, 200 - selectedName.length - 3));
+  const matches = places.filter(
+    (place) =>
+      place._id === values.locationId ||
+      locationName(place, places)
+        .toLowerCase()
+        .includes(search.trim().toLowerCase()),
+  );
   useEffect(() => {
     const selected = query.get("location");
     if (selected && locations.data?.items.some((item) => item._id === selected))
@@ -191,6 +204,10 @@ export function ReportFlow() {
   }
   async function review(data: Values) {
     if (busy || speaking) return;
+    if (data.locationId && (!selectedPlace || data.room.length > roomLimit)) {
+      setError(t("roomLimit", { count: roomLimit }));
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -238,6 +255,7 @@ export function ReportFlow() {
           category: values.category,
           locationId: values.locationId || undefined,
           locationText: values.locationId ? undefined : values.locationText,
+          room: values.locationId && values.room ? values.room : undefined,
           suggestedPriority: values.suggestedPriority,
           ...(uploaded.current ?? {}),
           contact: Object.keys(contact).length ? contact : undefined,
@@ -611,8 +629,16 @@ export function ReportFlow() {
                   {t("location")}
                 </h3>
                 <p className="meta">{t("institution")}</p>
-                {locations.data?.items.length ? (
+                {locations.loading ? (
+                  <p role="status">{t("loading")}</p>
+                ) : locations.error ? (
+                  <ErrorNotice
+                    message={t("directoryError")}
+                    onRetry={locations.reload}
+                  />
+                ) : places.length ? (
                   <>
+                    <p className="meta">{t("placeHelp")}</p>
                     <label>
                       {t("locationSearch")}
                       <input
@@ -624,26 +650,33 @@ export function ReportFlow() {
                     </label>
                     <label>
                       {t("chooseLocation")}
-                      <select disabled={busy} {...register("locationId")}>
+                      <select
+                        disabled={busy}
+                        {...register("locationId")}
+                        value={values.locationId}
+                      >
                         <option value="">{t("otherLocation")}</option>
-                        {locations.data.items
-                          .filter(
-                            (item) =>
-                              item._id === values.locationId ||
-                              locationName(item, locations.data!.items)
-                                .toLowerCase()
-                                .includes(search.toLowerCase()),
-                          )
-                          .map((item) => (
-                            <option key={item._id} value={item._id}>
-                              {locationName(item, locations.data!.items)}
-                            </option>
-                          ))}
+                        {matches.map((place) => (
+                          <option key={place._id} value={place._id}>
+                            {locationName(place, places)}
+                          </option>
+                        ))}
                       </select>
                     </label>
                   </>
                 ) : (
                   <p className="notice">{t("directoryEmpty")}</p>
+                )}
+                {selectedPlace && roomLimit > 0 && (
+                  <label>
+                    {t("optionalRoom")}
+                    <input
+                      disabled={busy}
+                      {...register("room")}
+                      maxLength={roomLimit}
+                      placeholder={t("roomExample")}
+                    />
+                  </label>
                 )}
                 {!values.locationId && (
                   <label>
@@ -692,12 +725,9 @@ export function ReportFlow() {
                   <p className="location-line">
                     <MapPin size={17} />
                     {values.locationId
-                      ? locationName(
-                          locations.data!.items.find(
-                            (v) => v._id === values.locationId,
-                          )!,
-                          locations.data!.items,
-                        )
+                      ? [selectedName, values.room.trim()]
+                          .filter(Boolean)
+                          .join(" / ")
                       : values.locationText}
                   </p>
                 </div>

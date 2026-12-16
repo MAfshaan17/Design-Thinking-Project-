@@ -28,6 +28,12 @@ Edit the copied files locally. Never commit them. Generate independent secrets u
 
 Run `npm run dev:api` and `npm run dev:web` in separate terminals. The frontend runs at `http://localhost:3000`; the default API base is `http://localhost:5000/api/v1`. Database configuration is required for persisted reporting and staff sessions. Optional integrations may be left unconfigured; manual reporting must remain available when AI is unavailable, while photo upload requires configured storage.
 
+### Local reporting connection checks
+
+Open http://localhost:3000/en/report for the full site. If Next.js starts on 3001, public reporting also works there when the API runs in development with FRONTEND_URL=http://localhost:3000. Staff sign-in requires the configured origin. Production accepts only the configured origin. Check http://localhost:5000/health and http://localhost:5000/api/v1/locations if the dropdown cannot load. Restart the API after changing configuration.
+
+Choose a listed location and optionally add a room, floor or landmark. For an unlisted place, choose Other and enter a description. The directory can be retried without submitting the form.
+
 ## MongoDB Atlas
 
 Create a dedicated Atlas project and cluster, then a database user restricted to the CampusFix database. Atlas account credentials and database credentials are different. Configure network access for the backend's outbound network and your approved development IP. Copy the application's connection string from Connect → Drivers, insert the database user's credentials with URI encoding where required, and specify the application database. Store it as `MONGODB_URI`. Use a replica set capable of transactions and retain the connection's TLS defaults. Do not use a production URI for automated tests. [Atlas connection guidance](https://www.mongodb.com/docs/atlas/troubleshoot-connection/)

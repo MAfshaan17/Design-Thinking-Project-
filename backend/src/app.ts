@@ -191,17 +191,35 @@ export function createApp(config: Config) {
       crossOriginResourcePolicy: { policy: "cross-origin" },
     }),
   );
+  const publicOrigins = [config.FRONTEND_URL];
+  if (
+    config.NODE_ENV === "development" &&
+    config.FRONTEND_URL === "http://localhost:3000"
+  ) {
+    publicOrigins.push(
+      "http://localhost:3001",
+      "http://127.0.0.1:3000",
+      "http://127.0.0.1:3001",
+    );
+  }
   app.use(
-    cors({
-      origin: config.FRONTEND_URL,
-      credentials: true,
-      allowedHeaders: [
-        "Content-Type",
-        "X-CSRF-Token",
-        "Idempotency-Key",
-        "X-Browser-Token",
-      ],
-    }),
+    cors<Request>((req, callback) =>
+      callback(null, {
+        origin:
+          /^\/api\/v1\/(locations|reports|media|capabilities|issues|tracking|stats|feedback|categories)(\/|$)/.test(
+            req.path,
+          )
+            ? publicOrigins
+            : config.FRONTEND_URL,
+        credentials: true,
+        allowedHeaders: [
+          "Content-Type",
+          "X-CSRF-Token",
+          "Idempotency-Key",
+          "X-Browser-Token",
+        ],
+      }),
+    ),
   );
   app.use(express.json({ limit: "32kb" }));
   app.use("/api", (_req, res, next) => {
@@ -333,7 +351,11 @@ export function createApp(config: Config) {
       return;
     }
     const locationText = input.locationId
-      ? await locationLabel(input.locationId)
+      ? text(1, 200).parse(
+          [await locationLabel(input.locationId), input.room]
+            .filter(Boolean)
+            .join(" / "),
+        )
       : input.locationText;
     const media = input.mediaId
       ? await ownedMedia(input.mediaId, input.mediaToken!, "report")

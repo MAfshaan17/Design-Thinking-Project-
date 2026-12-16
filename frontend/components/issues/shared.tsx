@@ -57,7 +57,7 @@ export function ErrorNotice({
     <div className="notice error" role="alert">
       <span>{message ?? t("loadError")}</span>
       {onRetry && (
-        <Button variant="ghost" onClick={onRetry}>
+        <Button type="button" variant="ghost" onClick={onRetry}>
           <RefreshCw size={16} />
           {t("retry")}
         </Button>

@@ -64,8 +64,8 @@
   "category": "Category",
   "location": "Campus location",
   "locationSearch": "Search the location directory",
-  "chooseLocation": "Choose a configured location",
-  "otherLocation": "Other location / not listed",
+  "chooseLocation": "Choose a campus location",
+  "otherLocation": "Other location — type below",
   "locationDetail": "Describe the location",
   "locationPlaceholder": "Area, building, floor, room or a nearby landmark",
   "directoryEmpty": "The campus location directory is not configured yet. Describe the location below.",
@@ -218,5 +218,10 @@
   "nextWork": "Check this link for work updates and repair evidence.",
   "nextDone": "No further action is required. See the history below.",
   "sharePrivate": "Share private link",
-  "ageDays": "Open for {days} days"
+  "ageDays": "Open for {days} days",
+  "placeHelp": "Choose a place from the list or describe an unlisted location below.",
+  "optionalRoom": "Room, floor or landmark (optional)",
+  "roomExample": "For example, second floor, room 204",
+  "directoryError": "Couldn’t load campus locations. Retry or type the location below.",
+  "roomLimit": "Shorten the room or landmark to {count} characters."
 }

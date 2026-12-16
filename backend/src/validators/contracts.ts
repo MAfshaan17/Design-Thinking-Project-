@@ -56,6 +56,7 @@ export const reportSchema = z
     category: z.enum(categories),
     locationId: id.optional(),
     locationText: text(3, 200).optional(),
+    room: text(1, 100).optional(),
     mediaId: id.optional(),
     mediaToken: z.string().min(32).max(128).optional(),
     suggestedPriority: z.enum(["low", "normal", "high", "urgent"]).optional(),
@@ -74,6 +75,10 @@ export const reportSchema = z
   .refine(
     (v) => v.locationId || v.locationText,
     "Choose or describe a location",
+  )
+  .refine(
+    (v) => !v.room || v.locationId,
+    "A room requires a directory location",
   )
   .refine((v) => !v.mediaId || v.mediaToken, "Upload ownership token required");
 export const trackingSchema = z.object({

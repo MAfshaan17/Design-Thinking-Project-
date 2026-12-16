@@ -96,7 +96,7 @@ test("QR route preselects verified test location", async ({
   const location = data.items[0];
   await page.goto("/report?location=" + location._id);
   await page.getByRole("button", { name: "Continue without a photo" }).click();
-  await expect(page.getByLabel("Choose a configured location")).toHaveValue(
+  await expect(page.getByLabel("Choose a campus location")).toHaveValue(
     location._id,
   );
 });
@@ -134,7 +134,7 @@ test("location QR opens immediately, downloads, prints, and restores focus", asy
   await expect(create).toBeFocused();
   await page.goto(link!);
   await page.getByRole("button", { name: "Continue without a photo" }).click();
-  await expect(page.getByLabel("Choose a configured location")).toHaveValue(
+  await expect(page.getByLabel("Choose a campus location")).toHaveValue(
     location!,
   );
 });
